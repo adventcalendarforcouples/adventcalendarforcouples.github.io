@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Advent Calendar for Couples</title>
+<meta name="claude:search" content="Новогодний календарь для пары на десять выходных. Каждое утро выбираете, провести день дома или в городе, либо особый случай (болеем, мороз, без денег, нет сил), и получаете расписание со временем: завтрак, день, вечер и ужин, которые можно отмечать галочками; у каждого пункта пошаговая инструкция и список покупок, всё делается вдвоём. Утром выбирается 18+ задание на день (лёгкое или огонь); после его выполнения можно заранее спланировать только завтрашний день. Есть кнопка SOS с пошаговым планом примирения после ссоры, счётчик штрафов, скрытое задание 18+ и двенадцатигранная кость поз. Тёмный зимний интерфейс со снегом и стеклянными карточками.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion, тихо и дорого: подарок, а не сайт
+   IDEA   ночная витрина бутика зимой: десять ячеек-дней и стеклянная карта дня
+   PICTURE карта дня — расписание с крупными метками, раскрывается в инструкцию; коньячное стекло «дома», ледяное «город»
+   COLOUR ночь #070a12, лёд #e6eef7, коньяк #8c3b2e→#c47a58, холодный блик #9fd3ff, роза для 18+
+   TYPE   Unbounded 300 для названий и цифр, Manrope для текста
+   LAYOUT заголовок и счёт, лента из 10 дней, под ней выбор или расписание дня; на телефоне всё в одну колонку */
+:root{color-scheme:dark;--bg:#070a12;--ink:#eef2f8;--mute:#8d97ab;--line:rgba(230,238,247,.12);--ice:#e6eef7;--iceInk:#0c1422;--cog1:#5e221c;--cog2:#b06a4c;--glow:#9fd3ff;--rose:#ff8a7a;--gold:#f2c46d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100%;background:radial-gradient(120% 80% at 70% -10%,#16213d 0%,var(--bg) 55%) fixed,var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:clamp(28px,5vw,60px) max(4vw,16px) 48px}
+h1{font:300 clamp(34px,5.4vw,54px)/1.05 Unbounded,system-ui,sans-serif;letter-spacing:-.03em;margin:0;text-wrap:balance}
+.lead{color:var(--mute);max-width:50ch;margin:14px 0 0;font-size:17px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 40px}
+.score{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.count{font:300 15px Unbounded,sans-serif;color:var(--mute);white-space:nowrap}
+.count b{color:var(--ink);font-weight:500}
+.fines{font-size:14px;color:var(--mute);white-space:nowrap}
+.fines b{color:var(--gold);font-weight:700}
+.days{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;margin-top:36px}
+.day{font:inherit;color:var(--mute);background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:10px 4px;min-height:64px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .2s,border-color .2s}
+.day b{font:500 16px Unbounded,sans-serif;color:var(--ink)}
+.day small{font-size:11px;white-space:nowrap}
+.day.h{background:linear-gradient(160deg,var(--cog2),var(--cog1));border-color:rgba(255,210,190,.25);color:#f3d9cc}
+.day.c{background:linear-gradient(160deg,#fff,#c9d7e6);color:#44536a}
+.day.c b{color:var(--iceInk)}
+.day.x{background:rgba(159,211,255,.12);border-color:rgba(159,211,255,.35);color:var(--glow)}
+.day.now{outline:2px solid var(--glow);outline-offset:2px}
+.day.lock{opacity:.4;cursor:default}
+.panel{margin-top:28px}
+.ask{font:300 clamp(24px,3.4vw,32px)/1.15 Unbounded,sans-serif;margin:0 0 18px;letter-spacing:-.02em}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.big{position:relative;font:inherit;text-align:left;cursor:pointer;border-radius:24px;padding:24px;min-height:200px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;border:1px solid var(--line);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.big::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.2) 45%,transparent 60%);transform:translateX(-120%);transition:transform .9s}
+.big:hover{transform:translateY(-4px)}
+.big:hover::after{transform:translateX(120%)}
+.big.h{background:linear-gradient(160deg,var(--cog2) 0%,var(--cog1) 75%);color:#fbeee6;border-color:rgba(255,210,190,.22);box-shadow:inset 0 1px 0 rgba(255,230,215,.35),0 20px 44px -22px rgba(140,59,46,.9)}
+.big.c{background:linear-gradient(160deg,#fff 0%,#c9d7e6 100%);color:var(--iceInk);border-color:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 #fff,0 20px 44px -22px rgba(159,211,255,.6)}
+.big svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.big b{display:block;font:500 clamp(22px,3vw,28px) Unbounded,sans-serif;letter-spacing:-.02em}
+.big span{opacity:.75;font-size:15px}
+.extra{margin-top:22px}
+.extra p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:500 15px Manrope,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:11px 18px;min-height:44px;cursor:pointer;transition:background .2s,border-color .2s;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.11);border-color:rgba(230,238,247,.3)}
+.btn.solid{background:var(--ice);color:var(--iceInk);border-color:var(--ice)}
+.btn.solid:hover{background:#fff}
+.btn.rose{color:var(--rose);border-color:rgba(255,138,122,.45);background:rgba(255,120,100,.08)}
+.btn.rose:hover{background:rgba(255,120,100,.16)}
+.btn.gold{color:var(--gold);border-color:rgba(242,196,109,.4);background:rgba(242,196,109,.07)}
+.btn.small{min-height:40px;padding:8px 14px;font-size:14px}
+.btn:focus-visible,.big:focus-visible,.day:focus-visible,.re:focus-visible,summary:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
+.card{border-radius:28px;padding:clamp(22px,4vw,36px);background:linear-gradient(170deg,rgba(24,33,58,.92),rgba(10,15,28,.95));border:1px solid var(--line);box-shadow:0 40px 90px -40px #000;animation:rise .5s cubic-bezier(.2,.8,.2,1)}
+.card.h{border-color:rgba(196,122,88,.45);box-shadow:inset 0 1px 0 rgba(196,122,88,.35),0 40px 90px -40px #000}
+.card.c{border-color:rgba(230,238,247,.35)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.kick{color:var(--mute);font-size:14px}
+.card h2{font:300 clamp(28px,4.6vw,42px)/1.06 Unbounded,sans-serif;margin:6px 0 18px;letter-spacing:-.025em;text-wrap:balance}
+.rule{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 16px;border-radius:18px;background:rgba(242,196,109,.06);border:1px solid rgba(242,196,109,.25);margin-bottom:18px}
+.rule p{margin:0;flex:1 1 260px;font-size:15px}
+.rule p b{color:var(--gold)}
+.rule .chips{gap:8px}
+.it{border-top:1px solid var(--line)}
+.it summary{list-style:none;display:grid;grid-template-columns:6.5em minmax(0,1fr) 44px;gap:14px;align-items:center;padding:14px 0;cursor:pointer}
+.it summary::-webkit-details-marker{display:none}
+.it .t{font:300 15px Unbounded,sans-serif;color:var(--mute);white-space:nowrap}
+.it .v{font-size:17px;line-height:1.4;font-weight:500}
+.it .v em{display:inline-block;font-style:normal;font-weight:400;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-left:8px;white-space:nowrap}
+.it .v small{display:block;font-weight:400;font-size:13px;color:var(--mute);margin-top:2px}
+.it[open] .v small{color:var(--glow)}
+.ins{margin:0 0 18px calc(6.5em + 14px);padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.ins .buy{margin:0 0 10px;font-size:15px}
+.ins .buy b{color:var(--glow);font-weight:700}
+.ins ol{margin:0;padding-left:1.3em;display:grid;gap:6px}
+.ins li{padding-left:4px}
+.ins .fine{margin:12px 0 0;font-size:13px;color:var(--gold)}
+.re{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;display:grid;place-items:center;transition:color .2s,border-color .2s}
+.re:hover{color:var(--ink);border-color:rgba(230,238,247,.35)}
+.re svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.secret{border-top:1px solid var(--line);padding-top:16px}
+.lockbtn{width:100%;font:inherit;cursor:pointer;color:var(--rose);background:rgba(255,120,100,.08);border:1px dashed rgba(255,138,122,.45);border-radius:16px;padding:14px;min-height:52px}
+.xline{display:grid;grid-template-columns:6.5em minmax(0,1fr) 44px;gap:14px;align-items:center}
+.xline .t{font:300 15px Unbounded,sans-serif;color:var(--rose)}
+.xline .v{font-size:17px;line-height:1.45}
+.xrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.fresh{animation:rise .4s cubic-bezier(.2,.8,.2,1)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.final{margin-top:16px}
+.final p{font-size:18px;line-height:1.6;white-space:pre-line;margin:0}
+.veil{position:fixed;inset:0;z-index:5;background:rgba(4,6,12,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;align-items:center;justify-content:center;padding:16px}
+.veil.show{display:flex}
+.dicebox{width:min(440px,100%);text-align:center;border-radius:28px;padding:clamp(22px,4vw,34px);background:linear-gradient(170deg,#2a1420,#0d0a14);border:1px solid rgba(255,138,122,.35);box-shadow:0 40px 90px -30px #000;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+.dicebox .kick{color:var(--rose)}
+#die{width:180px;height:180px;margin:14px auto 6px;display:block;cursor:pointer;filter:drop-shadow(0 18px 30px rgba(255,90,90,.35))}
+#die .g{transform-origin:100px 100px;transform-box:view-box}
+#die.roll .g{animation:spin .9s cubic-bezier(.2,.7,.2,1)}
+@keyframes spin{0%{transform:rotate(0) scale(1)}40%{transform:rotate(300deg) scale(.82)}100%{transform:rotate(720deg) scale(1)}}
+#pos{font:300 clamp(24px,5vw,30px)/1.1 Unbounded,sans-serif;margin:10px 0 8px;letter-spacing:-.02em}
+#posd{color:var(--mute);margin:0 0 20px;min-height:3em}
+.dicebox .acts{justify-content:center}
+.sosbtn{font:500 15px Unbounded,sans-serif;letter-spacing:.02em;color:#fff;background:linear-gradient(160deg,#ff5a5a,#9c1530);border:1px solid rgba(255,180,180,.5);border-radius:999px;padding:12px 22px;min-height:48px;cursor:pointer;box-shadow:0 0 0 0 rgba(255,90,90,.5),0 14px 30px -12px rgba(255,60,60,.7);animation:pulse 2.6s infinite}
+.sosbtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,90,.45),0 14px 30px -12px rgba(255,60,60,.7)}70%{box-shadow:0 0 0 14px rgba(255,90,90,0),0 14px 30px -12px rgba(255,60,60,.7)}100%{box-shadow:0 0 0 0 rgba(255,90,90,0),0 14px 30px -12px rgba(255,60,60,.7)}}
+.sosbox{width:min(640px,100%);max-height:calc(100% - 16px);overflow:auto;border-radius:28px;padding:clamp(22px,4vw,34px);background:linear-gradient(170deg,#24121a,#0b0a12);border:1px solid rgba(255,120,120,.35);box-shadow:0 40px 90px -30px #000;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+.sosbox h2{font:300 clamp(26px,4.4vw,36px)/1.08 Unbounded,sans-serif;margin:6px 0 10px;letter-spacing:-.02em}
+.sosbox .kick{color:#ff9a9a}
+.quote{margin:0 0 20px;padding:14px 16px;border-left:3px solid #ff6a6a;background:rgba(255,90,90,.07);border-radius:0 14px 14px 0;font-size:17px}
+.step{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.step .no{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:500 14px Unbounded,sans-serif;background:rgba(255,90,90,.14);color:#ffb3b3}
+.step h3{margin:2px 0 6px;font-size:17px}
+.step p{margin:0;color:#c9cfdb;font-size:15px}
+.timer{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.timer b{font:300 22px Unbounded,sans-serif;font-variant-numeric:tabular-nums;min-width:4.2ch}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.seg .btn[aria-pressed=true]{background:rgba(255,90,90,.18);border-color:#ff7a7a;color:#fff}
+.vsteps{margin:12px 0 0;padding-left:1.3em;display:grid;gap:6px;color:#dfe3ec;font-size:15px}
+.ban{margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(242,196,109,.06);border:1px solid rgba(242,196,109,.25);font-size:15px}
+.ban b{color:var(--gold)}
+.reward{margin-top:12px;padding:16px 18px;border-radius:18px;background:rgba(255,120,100,.08);border:1px solid rgba(255,138,122,.4)}
+.reward p{margin:0 0 10px}
+.reward .letter{white-space:pre-line;font-size:16px;line-height:1.6;padding-top:12px;border-top:1px dashed rgba(255,138,122,.35);margin:12px 0 0}
+.reward small{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:reduce){.sosbtn{animation:none}}
+/* доработка: док, подарок, расписание со временем и галочками */
+body{padding-bottom:96px}
+.top{align-items:flex-end}
+.score{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;margin-top:14px;flex-direction:row;align-items:baseline}
+.score .count{font-size:14px}
+.dock{position:fixed;z-index:4;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:10px;padding:8px;border-radius:999px;background:rgba(10,14,26,.72);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 20px 50px -20px #000;width:max-content;max-width:calc(100% - 24px)}
+.dock .sosbtn,.dock .btn{min-height:46px;padding:10px 18px;font-size:14px}
+.gift{width:min(460px,100%);text-align:center;border-radius:30px;padding:clamp(26px,5vw,40px);background:linear-gradient(170deg,#3a1c16,#120c12);border:1px solid rgba(196,122,88,.5);box-shadow:inset 0 1px 0 rgba(255,220,200,.25),0 40px 90px -30px #000;animation:rise .6s cubic-bezier(.2,.8,.2,1)}
+.gift .bow{width:120px;height:70px;display:block;margin:0 auto 8px}
+.gift .kick{color:#e8b49c}
+.gift h2{font:300 clamp(34px,7vw,46px)/1.05 Unbounded,sans-serif;margin:6px 0 16px;letter-spacing:-.03em}
+.gift p{white-space:pre-line;font-size:17px;line-height:1.65;margin:0 0 24px;color:#f3e4dc}
+.cardhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;margin-bottom:8px}
+.cardhead h2{margin:6px 0 0}
+.ring{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);white-space:nowrap}
+.ring svg{width:44px;height:44px}
+.ring.full{color:var(--glow)}
+.it summary{grid-template-columns:44px 4.4em minmax(0,1fr) 44px}
+.tm{display:flex;flex-direction:column;line-height:1.1}
+.tm b{font:300 18px Unbounded,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.tm span{font-size:12px;color:var(--mute);margin-top:3px}
+.chk{width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(230,238,247,.28);background:transparent;cursor:pointer;display:grid;place-items:center;color:transparent;transition:background .2s,border-color .2s,color .2s}
+.chk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.chk:hover{border-color:var(--glow)}
+.chk:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
+.it.done .chk{background:var(--glow);border-color:var(--glow);color:var(--iceInk)}
+.it.done .v{color:var(--mute)}
+.it.done .v .nm{text-decoration:line-through;text-decoration-thickness:1px}
+.ins{margin-left:calc(44px + 4.4em + 28px)}
+.rule.bottom{margin:18px 0 0}
+.xday{margin:10px 0 16px;padding:16px 18px;border-radius:20px;background:linear-gradient(160deg,rgba(255,120,100,.1),rgba(122,21,48,.12));border:1px solid rgba(255,138,122,.35)}
+.xk{font-size:13px;color:var(--rose);margin-bottom:10px}
+.xday .xline,.secret .xline{grid-template-columns:44px minmax(0,1fr) 44px}
+.xday .xrow{margin-top:12px}
+.btn.rose.hot{background:linear-gradient(160deg,#ff6a5a,#9c1530);color:#fff;border-color:rgba(255,160,150,.6)}
+.xnote{margin:12px 0 0;font-size:13px;color:var(--mute)}
+.chk.on{background:var(--rose);border-color:var(--rose);color:#2a0d12}
+.secret .xk{margin-bottom:8px}
+.dayok{display:inline-block;margin-left:2px}
+@media(max-width:560px){
+details.it summary{grid-template-columns:44px minmax(0,1fr) 44px;gap:2px 12px}
+details.it .chk{grid-row:1/3;grid-column:1}
+details.it .tm{grid-row:1;grid-column:2;flex-direction:row;gap:8px;align-items:baseline}
+details.it .tm b{font-size:14px}
+details.it .v{grid-row:2;grid-column:2}
+details.it .re{grid-row:1/3;grid-column:3}
+details.it .ins{margin-left:0}
+.dock .sosbtn,.dock .btn{padding:10px 14px}
+}
+.foot{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:var(--mute);font-size:14px}
+@media(max-width:760px){
+.days{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:28px calc(-1*max(4vw,16px)) 0;padding:4px max(4vw,16px) 8px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 64px;scroll-snap-align:start}
+.big{min-height:160px;padding:20px}
+.score{align-items:flex-start}
+}
+@media(max-width:560px){
+.it summary,.xline{grid-template-columns:minmax(0,1fr) 44px;gap:2px 10px}
+.it .t,.xline .t{grid-column:1/-1;font-size:13px}
+.ins{margin-left:0}
+.big b{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){#snow{display:none}.big,.big::after,.card,.fresh,.dicebox,#die.roll .g{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main class="wrap">
+  <div class="top">
+    <div>
+      <h1>Десять дней вдвоём</h1>
+      <p class="lead">Каждое утро решаете одно: дома или в город. День уже расписан по шагам, и всё делается только вдвоём.</p>
+    </div>
+  </div>
+  <nav class="days" id="days" aria-label="Дни"></nav>
+  <div class="score"><span class="count" id="count"></span><span class="fines" id="fines"></span></div>
+  <section class="panel" id="panel" aria-live="polite"></section>
+  <div class="foot">
+    <span id="hint"></span>
+    <span class="chips" id="dev" hidden><button class="btn" id="next">Следующий день</button><button class="btn" id="reset">Сбросить всё</button></span>
+  </div>
+</main>
+
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="pos">
+  <div class="dicebox">
+    <div class="kick">Кость поз · 12 граней</div>
+    <svg id="die" viewBox="0 0 200 200" aria-hidden="true">
+      <defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a8a"/><stop offset="1" stop-color="#7a1530"/></linearGradient></defs>
+      <g class="g">
+        <polygon id="outer" fill="url(#dg)" stroke="#ffd2c8" stroke-width="2" stroke-linejoin="round"/>
+        <polygon id="inner" fill="rgba(255,255,255,.12)" stroke="#ffd2c8" stroke-width="2" stroke-linejoin="round"/>
+        <g id="spokes" stroke="#ffd2c8" stroke-width="2" stroke-linecap="round"></g>
+        <text id="face" x="100" y="112" text-anchor="middle" fill="#fff" font-family="Unbounded,sans-serif" font-size="34" font-weight="500">?</text>
+      </g>
+    </svg>
+    <h2 id="pos">Бросай</h2>
+    <p id="posd">Нажми на кость или кнопку. Что выпало — то и сегодня.</p>
+    <div class="acts"><button class="btn solid" id="roll">Кинуть кость</button><button class="btn" id="diceClose">Закрыть</button></div>
+  </div>
+</div>
+
+<nav class="dock" aria-label="Быстрые кнопки">
+  <button class="sosbtn" id="sosOpen">SOS · поссорились</button>
+  <button class="btn rose" id="diceOpen">Кость поз 18+</button>
+</nav>
+
+<div class="veil" id="intro" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+  <div class="gift">
+    <svg class="bow" viewBox="0 0 120 70" aria-hidden="true"><path d="M60 38C40 10 12 8 10 26s30 18 50 12zM60 38c20-28 48-30 50-12s-30 18-50 12z" fill="#b06a4c" stroke="#f3d9cc" stroke-width="2" stroke-linejoin="round"/><path d="M60 38l-14 30M60 38l14 30" stroke="#f3d9cc" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="38" r="7" fill="#8c3b2e" stroke="#f3d9cc" stroke-width="2"/></svg>
+    <div class="kick">Подарок</div>
+    <h2 id="giftTitle">Для тебя</h2>
+    <p id="giftNote"></p>
+    <button class="btn solid" id="giftOpen">Открыть календарь</button>
+  </div>
+</div>
+
+<div class="veil" id="sos" role="dialog" aria-modal="true" aria-labelledby="sosTitle">
+  <div class="sosbox" id="sosBox"></div>
+</div>
+
+<script>
+{
+// Записка, которая появится в десятый день. Поменяй текст под себя.
+const FINAL_NOTE = 'Десять дней — и все наши.\nСпасибо, что ты рядом.\nС Новым годом, любимая.';
+const FINE = 2000, BIG_FINE = 10000;
+
+// SOS: варианты примирения
+const MAKEUP = [
+  {n:'Разговор по правилам', s:['Садитесь напротив, телефоны убраны','Каждый говорит 3 минуты, второй молчит и не перебивает','Только «я чувствую…», «мне было обидно, когда…» — никаких «ты всегда» и «ты никогда»','Повторяете своими словами, что услышали от другого','Договариваетесь, что сделаете по-другому в следующий раз']},
+  {n:'Письмо вместо разговора', s:['Если говорить тяжело — берёте по листу бумаги','10 минут каждый пишет: что почувствовал, в чём его часть вины, чего хочет','Меняетесь письмами и читаете молча','Подходите друг к другу и обнимаетесь, без слов']},
+  {n:'Прогулка мира', s:['Одеваетесь и выходите вместе на 20 минут','Идёте рядом, держась за руки, — на ходу говорить легче','Каждый называет одну вещь, за которую благодарен другому','По дороге домой покупаете что-то вкусное на двоих']},
+  {n:'Молчаливое объятие', s:['Встаёте и обнимаетесь 10 минут молча','Дышите в одном ритме','Каждый говорит одно «прости» и одно «спасибо»','Чай вдвоём и тихий вечер']}
+];
+const REWARD = {
+  him:{t:'Он первым признал ошибку. Его награда — оральные ласки от неё: без спешки, всё внимание только ему.',
+       l:'Любимая,\nон первым сказал «я был неправ». Это трудно: гордость шепчет молчать и ждать, пока извинится другой.\nОн выбрал вас, а не свою правоту. Таких мужчин мало.\nЦени его — и поблагодари как следует: нежно, щедро и не глядя на часы.'},
+  her:{t:'Она первой признала ошибку. Её награда — он ласкает её губами столько, сколько она захочет, пока она сама не скажет «хватит».',
+       l:'Дорогой,\nона первой сказала «я была неправа». Это смелость: гордость шепчет молчать и ждать, пока извинится другой.\nОна выбрала вас, а не свою правоту. Таких женщин мало.\nЦени её — и поблагодари как следует: нежно, щедро и не глядя на часы.'},
+  both:{t:'Вы оба признали ошибку. Награда взаимная: ласкаете друг друга по очереди или одновременно — решаете вместе.',
+       l:'Вы оба смогли сказать «прости».\nГордость — не то оружие, которым пользуются против близких. Сегодня вы оба её опустили.\nПоблагодарите друг друга как следует.'}
+};
+let sos = {who:null, v:0, open:false};
+let tLeft = 1200, tRun = null;
+
+// Занятие: название | что купить (— если ничего) | шаги через ; | кухня (для ужина)
+const LIB_RAW = {
+B:`Сырники вдвоём|творог 5% 400 г, 2 яйца, мука, сахар, сметана, ягоды или варенье|Одеваетесь и вместе идёте в ближайший магазин за продуктами;Один разминает творог с яйцами, сахаром и тремя ложками муки, второй греет сковороду и варит кофе;Лепите сырники по очереди: у кого ровнее, тот выбирает музыку на завтрак;Жарите по 3 минуты с каждой стороны и подаёте со сметаной и ягодами
+Панкейки с сиропом|мука, молоко, 2 яйца, разрыхлитель, кленовый сироп или мёд, 2 банана|Вместе в магазин;Она смешивает тесто, ты режешь бананы и варишь кофе;Жарите на сухой сковороде и переворачиваете по очереди;Складываете башню, у кого выше — тот загадывает желание на день
+Шакшука|4 яйца, 3 помидора, сладкий перец, лук, чеснок, паприка, лепёшка|Вместе в магазин;Ты режешь лук и перец, она — помидоры и чеснок;Тушите овощи 10 минут, делаете ямки и разбиваете в них яйца;Едите прямо со сковороды, макая лепёшку
+Французские тосты|бриошь или батон, 2 яйца, молоко, корица, сахарная пудра, ягоды|Вместе в магазин;Один взбивает яйца с молоком и корицей, второй режет хлеб толстыми ломтями;Обмакиваете и жарите до золотой корочки;Посыпаете пудрой, украшаете ягодами и делаете общее фото
+Омлет-батл|6 яиц, сыр, ветчина или индейка, помидоры, грибы, зелень|В магазине каждый тайно выбирает три начинки;Готовите по очереди: каждый делает омлет для другого;Оцениваете по 10-балльной шкале;Проигравший моет посуду
+Блины|мука, молоко, 2 яйца, сахар, масло, сгущёнка, сметана|Вместе в магазин;Один делает тесто, второй печёт, через десять блинов меняетесь;На каждом пятом блине загадываете желание вслух;Едите стопкой с начинками на выбор
+Боул друг для друга|греческий йогурт, гранола, банан, ягоды, мёд, орехи|Вместе в магазин;Каждый собирает боул для другого — так, как другой любит;Фотографируете оба боула;Едите и говорите, угадал ли другой
+Бургер на завтрак|булочки, яйца, бекон или индейка, сыр, салат, соус|Вместе в магазин;Ты жаришь бекон и яйца, она подрумянивает булки и режет салат;Собираете бургер друг другу;К столу — кофе и апельсиновый сок
+Восточный завтрак|горячая лепёшка, каймак или сметана, мёд, чай, яйца, сухофрукты|Вместе идёте за горячей лепёшкой;Ставите чайник, заваривает тот, кто проиграл в «камень-ножницы-бумага»;Жарите глазунью;Накрываете дастархан на полу с подушками
+Вафли с мороженым|мука, молоко, 2 яйца, масло, разрыхлитель, ванильное мороженое (вафельница или сковорода-гриль)|Вместе в магазин;Один делает тесто, второй печёт;Подаёте горячими с шариком мороженого;Вместо кофе — какао
+Сэндвич-бар|хлеб для тостов, авокадо, яйца, сыр, лосось или курица, помидоры|Вместе в магазин;Раскладываете всё на столе как бар;Каждый собирает два сэндвича — себе и другому;Подогреваете на сковороде и едите горячими
+Хачапури-лодочки|готовое дрожжевое тесто, сулугуни 300 г, 3 яйца, сливочное масло|Вместе в магазин;Раскатываете лодочки и кладёте сыр вдвоём;Запекаете 15 минут при 200°, добавляете желток и масло;Едите, отрывая край и макая в желток
+Драники|6 картофелин, лук, яйцо, 2 ложки муки, сметана|Вместе в магазин;Один трёт картошку, второй — лук и замешивает;Жарите вместе: один следит за сковородой, второй переворачивает;Подаёте со сметаной
+Смузи-дегустация|бананы, замороженные ягоды, йогурт, апельсины, киви, мёд|Вместе в магазин;Каждый придумывает свой рецепт смузи;Дегустация вслепую с завязанными глазами;Фруктовая тарелка на двоих
+Бранч в новом кафе|—|Собираетесь без спешки;Выбираете кафе, где ни разу не завтракали;Заказываете разное и делитесь;Каждый называет одну вещь, которую хочет сделать в этом году`,
+DH:`Шалаш из пледов|все пледы и подушки, гирлянда, прищепки|Отодвигаете диван и стулья;Натягиваете пледы и крепите прищепками;Внутри — подушки, гирлянда, снеки;Остаётесь в шалаше: игры, разговоры, фильм
+Имбирное печенье|мука, имбирь, корица, мёд, масло, яйцо, глазурь в тюбиках|Вместе в магазин;Замешиваете тесто и убираете в холодильник на 30 минут;Вырезаете фигурки и печёте 10 минут;Расписываете глазурью: каждый рисует портрет другого
+Турнир настолок|2–3 настольные игры (Уно, Дженга, Монополия), листок для счёта|Выбираете три игры;Играете до трёх побед в каждой;Счёт пишете на листке на холодильнике;Победитель турнира выбирает вечерний фильм
+Пазл на 1000|пазл на 1000 деталей|Вместе едете выбирать пазл;Сначала собираете рамку;Делите цвета: один небо, другой остальное;Каждые 40 минут — перерыв на чай
+Домашняя фотосессия|одинаковые свитера или пижамы, гирлянда, штатив для телефона|Одеваетесь в парное;Выбираете три места в квартире;Снимаете по 20 кадров в каждом;Вместе отбираете лучшие 10
+Картины красками|2 холста, акриловые краски, кисти|Вместе покупаете набор;Каждый рисует портрет другого или общий пейзаж;Таймер на час;Подписываете и вешаете на стену
+Карта желаний|ватман, журналы, клей, ножницы, маркеры|Вместе покупаете материалы;Каждый вырезает картинки своих желаний;Клеите общую карту на год;Вешаете на видное место
+Письма в будущее|бумага, конверты, ручки|Расходитесь по разным комнатам на 30 минут;Пишете письмо другому, которое откроете через год;Запечатываете и подписываете дату;Прячете вместе в одно место
+Перестановка и уют|свечи, плед или новая гирлянда — по желанию|Вместе решаете, что поменять;Двигаете мебель и разбираете один шкаф;Покупаете одну вещь для уюта;Вечером — новоселье в своей же квартире
+Учим танец|видео-урок на YouTube|Выбираете танец;Учите по частям по 15 минут;Снимаете финальную версию;Смотрите и смеётесь
+Конструктор LEGO|набор LEGO на двоих|Вместе выбираете набор в магазине;Делите инструкцию: страницы по очереди;Собираете до конца;Фото готовой модели
+Квиз «Насколько ты меня знаешь»|бумага, ручки|Каждый пишет 15 вопросов о себе;Задаёте по очереди;За верный ответ — балл;Проигравший заваривает чай
+Домашний спа|маски для лица, скраб, соль для ванны, свечи, крем|Вместе покупаете косметику;Делаете маски друг другу;Ванна с солью;Крем для рук и ног — наносите друг другу
+Битва десертов|по 1000 ₽ на продукты каждому|В магазине каждый тайно выбирает продукты на 1000 ₽;Готовите десерты по очереди;Дегустация и оценки;Победитель выбирает вечер`,
+DC:`Тропики в Аптекарском огороде|билеты на сайте сада, лёгкая одежда под куртку|Такси до Аптекарского огорода (м. Проспект Мира);Сразу в оранжерею: пальмы, орхидеи и +25° посреди зимы;Фото среди тропических цветов;Кофе в кафе при саде и такси домой
+Москвариум на ВДНХ|билеты онлайн заранее|Такси прямо ко входу Москвариума;Гуляете по аквариумам, находите «своё» морское животное;Шоу или кормление — по расписанию;Обед на ВДНХ в тёплом кафе
+Красная площадь и ГУМ|—|Такси до Никольской;20 минут под огнями: Красная площадь и главная ёлка, фото;Греетесь в ГУМе: мороженое из «Гастронома №1» и витрины;Каждый выбирает другому новогоднюю мелочь
+Станции метро как музей|карта «Тройка»|Маршрут: Маяковская, Площадь Революции, Новослободская, Комсомольская, Киевская;На Площади Революции трёте нос собаке на удачу;На каждой станции — общее фото;Всё время в тепле, мороз не страшен
+Бассейн вдвоём|купальники, шапочки, шлёпанцы (разовое посещение городского бассейна)|Собираете сумку вдвоём;Плаваете наперегонки и просто рядом;Сауна при бассейне, если есть;Горячий чай дома после
+Дарвиновский музей|билеты (недорогие)|Метро до Академической;Ищете самых смешных животных и фотографируетесь рядом;Каждый выбирает «своего зверя»;Кофе по дороге домой
+Третьяковка или Пушкинский|билеты онлайн|Выбираете один музей и один зал;Каждый находит любимую картину и объясняет почему;Покупаете открытку и пишете друг другу пожелание;Кофе в музейном кафе
+Планетарий|билеты на сеанс в Большой звёздный зал|Такси до м. Баррикадная;Сеанс под куполом, держась за руки;Интерактивный музей «Лунариум»;Загадываете желание на звезду
+Зарядье и парящий мост|— (вход бесплатный)|Метро до Китай-города;15 минут на парящем мосту: вид на Кремль и реку, фото;Греетесь в павильонах парка;Какао в ближайшей кофейне
+Каток|прокат коньков, тёплые перчатки (ВДНХ или Парк Горького)|Метро до катка, одеваетесь потеплее;Катаетесь, держась за руки, — час хватит;Учите друг друга одному трюку;Горячий шоколад в тёплом кафе после
+Гастро-тур под крышей|наличные или карта|Такси до «Депо» на Лесной или Центрального рынка;Пробуете пять блюд, которых не ели;Каждый выбирает другому десерт;Покупаете вкусное домой
+Антикафе с настолками|оплата по времени|Выбираете антикафе рядом с домом;Чай и печенье включены;Играете в три новые настолки;Проигравший выбирает ужин
+Мастер-класс|запись на недорогой мастер-класс: свечи, пряники или роспись|Записываетесь утром;Делаете одну работу на двоих;Фотографируете процесс;Забираете работу домой
+Боулинг и бильярд|бронь дорожки|Такси до ближайшего торгового центра с боулингом;Две партии боулинга;Партия бильярда;Проигравший платит за напитки`,
+EH:`Кино-ночь|попкорн, плед, сладости|Каждый предлагает три фильма, другой выбирает один;Готовите попкорн вместе;Свет выключен, телефоны в ящике;После фильма — обсуждение
+Караоке|караоке на ТВ или YouTube|Составляете плейлист по 5 песен;Поёте по очереди и дуэтом;Оцениваете друг друга;Финальная песня — ваша
+Марафон «Гарри Поттера»|какао, маршмеллоу|Варите какао вместе;Две части подряд;Перерыв между фильмами на ужин;Спорите, кто на каком факультете
+Свечи и разговоры|свечи|Выключаете свет и зажигаете свечи;Телефоны убраны;По очереди задаёте друг другу 36 вопросов для сближения;В конце 4 минуты молча смотрите в глаза
+Домашний бар|продукты для трёх коктейлей, лёд|Днём вместе покупаете всё;Учите рецепты по видео;Каждый делает коктейль для другого;Игра «Я никогда не…»
+Медленные танцы|плейлист, гирлянда|Наряжаетесь;Включаете медленный плейлист;Танцуете пять песен подряд;Последнюю — без музыки
+Кооп-игры|приставка или игры на двоих|Выбираете игру, где вы в одной команде;Играете вместе;Перерыв каждые 30 минут;Проигравший делает массаж
+Сериал-марафон|пледы, снеки|Выбираете новый сериал вместе;Смотрите 3–4 серии;Пауза на чай;Решаете, сколько ещё
+Наш год в фото|телефоны или ноутбук|Листаете фото за год;Выбираете 20 лучших;Каждый рассказывает свой любимый момент;Собираете коллаж
+Аудиокнига в темноте|аудиокнига, плед|Свет — только гирлянда;Ложитесь рядом;Слушаете час;Обсуждаете героев
+Карты на желания|колода карт|Учите друг друга новой игре;Играете на желания;Счёт честный;Желания исполняете сразу
+Пижамная вечеринка|пижамы, фонарик, снеки|Надеваете пижамы;Страшилки с фонариком;Бой подушками;Засыпаете в шалаше`,
+EC:`Кино в зале|билеты на вечерний сеанс в ближайший кинотеатр|Покупаете билеты днём;Едете вместе;Большой попкорн на двоих, держитесь за руки весь фильм;Обсуждаете фильм в такси домой
+Вечерний каток|прокат коньков (ВДНХ или Парк Горького)|Едете к вечеру, когда включают подсветку и музыку;Катаетесь за руки под огнями;Пара кругов наперегонки;Какао в тёплом кафе после
+Театр|недорогие места на балконе|Выбираете спектакль вместе днём;Наряжаетесь;В антракте — шампанское в буфете;Обсуждаете по дороге домой
+Стендап|билеты|Выбираете шоу днём;Такси до клуба;Садитесь ближе к сцене;Самую смешную шутку повторяете дома
+Смотровая Детского мира|— (вход бесплатный)|Метро до Лубянки;Поднимаетесь на крышу Центрального детского мира: вечерний Кремль и огни;Фото на фоне ночной Москвы;Какао внизу и домой
+Огни Никольской|тёплая одежда|Такси до Никольской;30 минут под гирляндами, фото;Греетесь в ближайшем кафе с какао;Такси домой
+Квиз-вечеринка|бронь|Записываетесь на квиз командой из двух;Отвечаете вдвоём;Ужин прямо в баре;Фото с дипломом, если повезёт
+Урок бачаты|запись на пробный урок для пар|Записываетесь днём;Урок вдвоём;Остаётесь на вечеринку;Повторяете движения дома
+Кофейный тур|—|Выбираете три кофейни рядом друг с другом;В каждой — один напиток и один десерт на двоих;Оцениваете по 10-балльной шкале;Лучшая становится «вашей»
+Караоке-кабинка|бронь кабинки на двоих|Бронируете на час;Каждый выбирает по 5 песен;Дуэт в конце;Такси домой`,
+NH:`Паста с креветками|спагетти, креветки 400 г, сливки 20%, чеснок, пармезан|Вместе в магазин;Ты чистишь креветки, она варит пасту;Обжариваете чеснок и креветки, вливаете сливки;Смешиваете с пастой и посыпаете пармезаном|Итальянская
+Домашние бургеры|говяжий фарш 600 г, булочки, сыр, помидоры, салат, соусы, картошка|Вместе в магазин;Один лепит котлеты, второй режет картошку дольками;Картошку в духовку, котлеты на сковороду;Собираете бургеры друг другу|Американская
+Плов|рис девзира 500 г, мясо 600 г, морковь 600 г, лук, зира, головка чеснока|Вместе на рынок;Ты режешь мясо и лук, она — морковь соломкой;Обжариваете мясо, лук, морковь, добавляете рис и воду;Час на огне — время для настолки|Узбекская
+Пицца пополам|готовое тесто, томатный соус, моцарелла, начинки|В магазине каждый выбирает три начинки;Раскатываете тесто вместе;Каждый украшает свою половину;Запекаете 15 минут при 220°|Итальянская
+Роллы|рис для суши, нори, лосось, огурец, сливочный сыр, бамбуковый коврик|Вместе в магазин;Варите рис и заправляете рисовым уксусом;Крутите роллы по очереди;У кого ровнее — тот выбирает фильм|Японская
+Манты|мука или готовое тесто, фарш, лук, специи, пароварка|Вместе в магазин;Один раскатывает, второй кладёт начинку;Лепите вместе;45 минут на пару|Узбекская
+Хинкали|мука, фарш, лук, кинза, перец|Вместе в магазин;Месите тесто по очереди;Лепите: у кого больше складок, тот выиграл;Варите 12 минут|Грузинская
+Тако-бар|тортильи, фарш или курица, фасоль, авокадо, помидоры, сыр, сметана|Вместе в магазин;Один жарит начинку, второй делает гуакамоле;Раскладываете всё как бар;Каждый собирает тако другому|Мексиканская
+Стейки при свечах|2 стейка, картошка, розмарин, чеснок, сливочное масло|Вместе выбираете мясо;Один делает пюре, второй жарит стейки;Мясо отдыхает 5 минут;Свечи на стол|Стейк-хаус
+Лагман|лапша, говядина, сладкий перец, помидоры, морковь, редька|Вместе в магазин;Режете всё вдвоём;Тушите соус и варите лапшу;Подаёте в больших пиалах|Центральная Азия
+Сырное фондю|эмменталь и гауда, молоко или белое вино, багет, овощи|Вместе в магазин;Режете хлеб и овощи;Плавите сыр;Кто уронил кусочек в сыр — целует другого|Швейцарская
+Карри|курица, кокосовое молоко, паста карри, рис, лепёшки|Вместе в магазин;Один режет курицу, второй ставит рис;Тушите карри 20 минут;Едите, макая лепёшки|Индийская
+Пад-тай|рисовая лапша, курица или креветки, 2 яйца, арахис, соус пад-тай|Вместе в магазин;Готовите всё на одной сковороде;Один командует, второй жарит, потом меняетесь;Посыпаете арахисом|Тайская
+Пельмени с сюрпризом|мука, фарш, лук, сметана, перец горошком|Вместе в магазин;Один раскатывает, второй лепит;В один пельмень прячете горошину перца;Кому попадётся — исполняет желание|Русская
+Шашлык на сковороде|мясо 800 г, лук, маринад, лаваш, овощи|Вместе в магазин;Маринуете мясо вдвоём;Жарите на сковороде-гриль, второй режет салат;Едите с лавашом|Кавказская
+Рамен|лапша рамен, бульон, яйца, курица, зелёный лук, соевый соус|Вместе в магазин;Варите яйца всмятку и маринуете в соевом соусе;Собираете рамен в мисках;Едите громко, как в Японии|Японская`,
+NC:`Кафе новой кухни|—|Выбираете недорогое кафе с кухней, которую ни разу не пробовали;Заказываете три блюда на двоих;Делитесь всем;Пишете друг другу отзыв на салфетке|Новая кухня
+Хинкальная|—|Хинкали и хачапури;Тосты по-грузински по очереди;Запоминаете лучший тост другого;Десерт пополам|Грузинская
+Корейское кафе|—|Рамён и кимпаб на двоих;Пробуете кимчи;Едите палочками;Корейское мороженое на десерт|Корейская
+Суши-бар|—|Сет на двоих;Едите палочками на скорость;Проигравший платит;Десерт моти|Японская
+Чайхона|—|Плов и манты;Большой чайник чая;Садитесь на подушки;Долгий разговор без телефонов|Узбекская
+Блинная или пельменная|—|Каждый выбирает по две начинки;Делитесь всем;Чай с вареньем;Домой сытые и тёплые|Русская
+Итальянская траттория|—|Паста и пицца пополам;Каждый выбирает половину;Тирамису на двоих;Такси домой|Итальянская
+Вок и бабл-ти|—|Выбираете лапшу друг другу;Бабл-ти разных вкусов;Меняетесь стаканами;Пробуете всё|Паназиатская
+Фудмолл-рулетка|—|В «Депо» или любом фудмолле каждый тайно выбирает другому блюдо;Встречаетесь за столом;Угадываете, почему именно это;Десерт выбираете вместе|Фудмолл
+Бургерная|—|Каждый собирает себе бургер;Картошка и милкшейк на двоих;Меняетесь половинками;Такси или метро домой|Американская`,
+SM:`Овсянка и имбирный чай|овсянка, мёд, лимон, имбирь|Кто здоровее, сходит в магазин;Варите кашу вместе, больной сидит рядом и командует;Чай с имбирём, мёдом и лимоном;Таблетки по расписанию
+Тосты и морс|хлеб, сыр, клюквенный морс|Морс варите вместе;Тосты с сыром;Едите под пледом;Градусник — по очереди
+Яйцо всмятку и бульон|яйца, курица для бульона|Ставите бульон с утра вдвоём;Яйца всмятку;Завтрак в кровати;Проветриваете комнату`,
+SD:`Мультфильмы детства|плед|Каждый выбирает два любимых мультфильма детства;Смотрите в обнимку;Чай каждые полчаса;Дневной сон
+Пазл лёжа|небольшой пазл на 300 деталей|Собираете пазл на подносе в кровати;Никуда не спешите;Перерыв на сон;Доделываете вечером
+Аудиокнига|аудиокнига|Выбираете вместе;Слушаете с закрытыми глазами;Обсуждаете;Засыпаете — это нормально
+Ситком-марафон|—|Выбираете ситком;Серия за серией;Кто здоровее — носит чай;Меняетесь ролями через три серии`,
+SE:`Комедия под пледом|—|Выбираете самую смешную комедию;Смех лечит;Тёплое питьё под рукой;Ранний сон
+Массаж стоп|крем для ног|Делаете массаж стоп по очереди;10 минут каждому;Тёплые носки после;Чай
+Сказки вслух|книга|Читаете друг другу по главе;Придумываете свою сказку;Тихий свет;Сон`,
+SN:`Куриный бульон|курица, морковь, лук, лапша, зелень|Вместе ставите бульон;Режете овощи;Варите час;Едите горячим|Домашняя
+Тыквенный суп|тыква, сливки, лук, гренки|Режете тыкву вместе;Варите и пробиваете блендером;Гренки на сковороде;Едите под пледом|Европейская
+Суп фо с доставкой|—|Заказываете вместе;Кто здоровее, встречает курьера;Добавляете лайм и зелень;Едите в кровати|Вьетнамская`,
+CD:`Снеговик и горячий душ|морковка, тёплая одежда|Выходите на 15 минут лепить снеговика у дома;Фото со снеговиком;Отогреваетесь в горячем душе вдвоём;Какао
+Горячий шоколад трёх видов|молоко, тёмный и молочный шоколад, корица, маршмеллоу|Вместе в магазин;Варите три вида горячего шоколада;Дегустация вслепую;Фильм под лучший вариант
+Суп-день|продукты для борща или харчо|Вместе в магазин;Варите огромную кастрюлю супа;Пока варится — настолка;Суп с пампушками`,
+MD:`Станции метро как музей|карта «Тройка»|Маршрут: Маяковская, Площадь Революции, Новослободская, Комсомольская;Нос собаке на Площади Революции — на удачу;Фото на каждой станции;Всё в тепле и почти бесплатно
+Павильоны ВДНХ|термос с чаем|Метро до ВДНХ;Заходите в бесплатные павильоны и греетесь;Фото у фонтанов в огнях;Чай из термоса в тепле павильона
+Книжный «Библио-Глобус»|—|Метро до Лубянки;Каждый выбирает книгу другому (листать бесплатно);Читаете друг другу по странице в уголке;Покупаете одну, если захотите
+Домашний пикник|бутерброды, фрукты, плед|Собираете корзину вдвоём;Расстилаете плед на полу у окна;Пикник при гирлянде;Игра в «20 вопросов»`,
+LM:`Что есть в холодильнике|—|Открываете холодильник вместе;Каждый собирает тарелку другому из того, что есть;Едите на диване;Никакой посуды — только салфетки
+Хлопья и какао|хлопья, молоко|Хлопья с молоком;Какао;Мультики;Не вставать
+Завтрак с доставкой|—|Выбираете вместе в приложении;Ждёте под одеялом;Встречаете курьера по очереди;Едите в кровати`,
+LD:`Диванный день|—|Не вставать с дивана;Мемы и видео вместе;Дремать;Обниматься
+Тихий день|—|Телефоны в беззвучный;Лежите рядом;Музыка;Ничего не делать — это и есть план
+Долгая ванна|соль, пена|Набираете ванну;Музыка;Долго лежите;Халаты после`,
+LE:`Сериал до упора|—|Выбираете сериал;Смотрите;Пледы;Засыпаете под титры
+Музыка лёжа|плейлист|Ложитесь рядом;Каждый ставит по песне;Рассказываете, почему она;Засыпаете
+Массаж спины|масло или крем|Массаж спины по очереди;10 минут каждому;Без разговоров;Сон`,
+LN:`Пицца на доставку|—|Каждый выбирает половину;Ждёте под пледом;Едите из коробки;Посуду не мыть|Итальянская
+Роллы на доставку|—|Сет на двоих;Палочки на скорость;Соус по вкусу;Сериал|Японская
+Шаурма и бургеры|—|Заказываете любимое;Едите на диване;Газировка;Никакой посуды|Фастфуд`
+};
+const LIB = {};
+for (const k in LIB_RAW) LIB[k] = LIB_RAW[k].trim().split('\n').map(l => { const p = l.split('|'); return {n:p[0], b:p[1]==='—'?'':p[1], s:p[2].split(';'), c:p[3]||''}; });
+
+const SLOTS = [['m','Утро'],['d','День'],['e','Вечер'],['dn','Ужин']];
+const MODE_SLOTS = {
+  h:{m:['B'],d:['DH'],e:['EH'],dn:['NH']},
+  c:{m:['B'],d:['DC'],e:['EC'],dn:['NC']},
+  sick:{m:['SM'],d:['SD'],e:['SE'],dn:['SN']},
+  cold:{m:['B'],d:['CD','DH'],e:['EH'],dn:['NH']},
+  cash:{m:['B'],d:['MD'],e:['EH'],dn:['NH']},
+  tired:{m:['LM'],d:['LD'],e:['LE'],dn:['LN']}
+};
+const poolFor = (mode, slot) => MODE_SLOTS[mode][slot].flatMap(k => LIB[k]);
+
+// 18+ задания: дома, в городе и мягкие (когда болеете)
+const X = {
+  home:[
+    'Стриптиз по очереди под ваш плейлист. Первым танцуешь ты, трогать до конца песни нельзя.',
+    'Боди-массаж с тёплым маслом, без одежды, по 20 минут каждому. Руки только скользят.',
+    'Завязать ей глаза и угадывать прикосновения: лёд, перо, губы. Потом меняетесь.',
+    '«Правда или действие» 18+. Отказ от действия — снять одну вещь.',
+    'Фотосессия в белье при свечах. Кадры только для вас двоих.',
+    'Ванна вдвоём: пена, свечи, бокал вина. Выходить по одному запрещено.',
+    'Каждый пишет три фантазии на бумажках. Тянете по одной и исполняете.',
+    'Медленный танец, который заканчивается раздеванием. Одна вещь — один куплет.',
+    'Таймер на 15 минут: можно только целовать, руками не трогать.',
+    'Шёлковый шарф: связать руки по очереди. Главный сегодня тот, кто свободен.',
+    'Взбитые сливки и клубника. Тарелка не понадобится.',
+    'Кубик льда по телу, медленно. Потом согреть губами.',
+    'Любая комната, кроме спальни. Кровать сегодня под запретом.',
+    'Раздевающий покер или «дурак». Проигравший раздевается.',
+    'Её стриптиз. Ты сидишь на стуле, руки за спиной до конца песни.',
+    'Попробовать то, чего у вас ещё не было. Выбирает она.',
+    'Ролевая игра: вы незнакомцы, она «случайно» заходит к тебе в гости.',
+    'Кинуть кость поз три раза за вечер. Выпавшее не обсуждается.',
+    'Свет только от свечей и гирлянды, телефоны выключены, вся ночь ваша.',
+    'Массаж с завязанными глазами: она не знает, куда коснёшься дальше.'
+  ],
+  city:[
+    'Вместе выбрать эротичное бельё. Она примеряет, ты оцениваешь, вечером — показ дома.',
+    'Сходить в секс-шоп и купить друг другу по одной вещи, не показывая. Открыть дома.',
+    'Чулки и подвязки: выбираешь ты, надевает она к вечеру.',
+    'Купить масло для массажа и свечи по дороге. Вечером — массаж всего тела.',
+    'Ужин в ресторане и переписка за одним столом: только о том, что будет дома.',
+    'После мороза — горячая ванна с пеной вдвоём. Дверь закрыта до утра.',
+    'Она идёт на ужин без белья. Знаешь только ты.',
+    'Поцелуй в лифте, в примерочной и на эскалаторе. Три места — три поцелуя.',
+    'Купить в секс-шопе набор фантов 18+ и сыграть вечером.',
+    'Записки с фантазиями в кармане её куртки. Читать на прогулке, исполнять дома.',
+    'Сауна на двоих, но по-взрослому. Полотенца — по желанию.',
+    'В кино на последнем ряду шептать ей, что будет после сеанса.'
+  ],
+  soft:[
+    'Массаж стоп и спины, медленно и долго. Продолжение — после выздоровления.',
+    'Лежать без одежды под одеялом и просто греть друг друга.',
+    'Поцелуи в каждое место, где болит.',
+    'Шёпотом рассказать, что сделаешь с ней, когда выздоровеете.',
+    'Сериал в обнимку, кожа к коже.'
+  ]
+};
+// 18+ на весь день: два уровня
+const XDAY = {
+  light:[
+    'В примерочной она меряет платье или бельё, ты заходишь «помочь с молнией». Один долгий поцелуй — и выходите как ни в чём не бывало.',
+    'Она надевает самое красивое бельё под обычную одежду. Весь день об этом знаешь только ты.',
+    'За день — три смелых сообщения друг другу о том, что будет вечером. Читать при людях с каменным лицом.',
+    'В кафе или ресторане её нога весь ужин касается твоей под столом. Ни слова об этом вслух.',
+    'В лифте, на эскалаторе и на каждом светофоре — поцелуй не короче пяти секунд.',
+    'В машине на парковке — пять минут поцелуев, как будто вам по шестнадцать.',
+    'Каждый час шептать ей на ухо одну деталь того, что сделаешь вечером.',
+    'В кино — твоя рука на её колене весь фильм. Выше — только дома.',
+    'Вместе в магазин белья: каждый тайно выбирает другому по одной вещи. Показ — вечером.',
+    'Утро начинается с душа вдвоём. Одеваться друг друга тоже вдвоём.',
+    'Она присылает тебе из примерочной одно фото-тизер. Только тебе и только намёк.',
+    'Весь день держаться за руки и при каждом удобном случае трогать друг друга чуть дольше, чем прилично.',
+    'Танец на кухне под одну медленную песню утром — с обещанием продолжить вечером.',
+    'Записать друг другу голосовое с самым откровенным комплиментом. Слушать в наушниках, на людях.'
+  ],
+  hot:[
+    'Сходить в секс-шоп вместе: каждый выбирает игрушку для другого, не показывая. Вечером испытываете обе.',
+    'Вибратор с пультом: она надевает его на прогулку под одежду, пульт весь день у тебя. Окружающие ничего не заметят — только вы.',
+    'Шёлковые ленты или мягкие наручники: вечером один привязан к кровати, другой главный. Стоп-слово выбираете до начала.',
+    'Повязка на глаза и игрушка: один не видит ничего, второй решает, где и как. Потом меняетесь.',
+    'Купить в секс-шопе костюм для ролевой игры и сыграть вечером: незнакомцы в баре, босс и секретарь или доктор.',
+    'Флоггер для новичков и лёгкие шлепки. Договоритесь о стоп-слове и о том, где можно, а где нельзя.',
+    'Массажное масло и вибромассажёр: массаж всего тела, без запретных зон, до самого конца.',
+    'Свеча для массажа с тёплым воском и кубики льда: горячо и холодно по очереди.',
+    'Режим подчинения до полуночи: один исполняет любые желания другого из списка, который вы написали утром вместе.',
+    'Привязать руки и ноги лентами к кровати, завязать глаза — и полчаса только дразнить, без главного.',
+    'Секс-шоп: вместе выбираете чулки, корсет или портупею. Вечером она в них, ты в галстуке и больше ни в чём.',
+    'Новая игрушка, о которой вы оба давно думали, но не решались. Покупаете вместе — пробуете медленно.',
+    'Весь день она отправляет тебе по одной фотографии: с каждым часом на ней всё меньше одежды. Дома — финал.',
+    'Кость поз три раза подряд, и к каждой позе — одна игрушка или лента. Ничего не пропускать.'
+  ]
+};
+const XLVL = {light:'Лёгкая эротика', hot:'Огонь'};
+const xok = d => !!d && (!!d.xdone || !!(d.xd && d.xd.done));
+
+const xPool = mode => mode==='c' ? X.city.concat(X.home.slice(0,4)) : mode==='sick' ? X.soft : X.home;
+
+const POSES = [
+  ['Миссионерская','Классика, глаза в глаза. Медленно.'],
+  ['Наездница','Она сверху и задаёт темп.'],
+  ['Обратная наездница','Она сверху, спиной к тебе.'],
+  ['Ложечки','Лёжа на боку, близко и неспешно.'],
+  ['Догги-стайл','Сзади, она на коленях.'],
+  ['Лотос','Сидя лицом к лицу, крепко обнявшись.'],
+  ['Стоя у стены','Она прижата к стене, ты держишь.'],
+  ['На краю кровати','Она лёжа на краю, ты стоя.'],
+  ['69','Одновременно друг для друга.'],
+  ['Наковальня','Она на спине, ноги на твоих плечах.'],
+  ['Ножницы','Лёжа, переплетя ноги.'],
+  ['Выбор за ней','Сегодня она решает сама.']
+];
+
+const MODES = {
+  h:{n:'Дома',sub:'тепло, вдвоём, никуда не надо'},
+  c:{n:'Город',sub:'недорого, рядом, и всегда есть где согреться'},
+  sick:{n:'Заболели'},cold:{n:'Мороз за окном'},cash:{n:'Без денег'},tired:{n:'Нет сил'}
+};
+const ICON_H = '<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M6 21 22 8l16 13"/><path d="M10 18v18h24V18"/><path d="M18 36V26h8v10"/><path d="M29 12V7h4v8"/></svg>';
+const ICON_C = '<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M5 38V20l9-5v23M14 38V9h12v29M26 38V17h13v21"/><path d="M18 14h3M18 20h3M18 26h3M30 23h4M30 29h4"/></svg>';
+const RE = '<svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 1 1-2-4.5"/><path d="M16 3v4h-4"/></svg>';
+
+const KEY = 'advent10.v3';
+const preview = location.hash === '#preview';
+const pad = n => String(n).padStart(2,'0');
+const todayReal = () => { const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+
+let st = {days:[], offset:0, fines:[]};
+try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {} };
+const today = () => preview ? 'p'+st.offset : todayReal();
+
+const rnd = a => a[Math.floor(Math.random()*a.length)];
+// чтобы в одном дне не было два катка или два кино подряд
+const CLASH = ['каток','кино','музей','кофе','бассейн','метро','вдн','настолк','караоке'];
+const clash = (a, b) => a && b && CLASH.some(w => a.n.toLowerCase().includes(w) && b.n.toLowerCase().includes(w));
+function pickItem(mode, slot, avoid, plan){
+  const used = new Set(st.days.map(d => d.plan[slot] && d.plan[slot].n));
+  if (avoid) used.add(avoid);
+  const others = plan ? SLOTS.map(([k]) => k !== slot && plan[k]).filter(Boolean) : [];
+  const pool = poolFor(mode, slot);
+  const ok = p => !others.some(o => clash(p, o));
+  let list = pool.filter(p => !used.has(p.n) && ok(p));
+  if (!list.length) list = pool.filter(p => p.n !== avoid && ok(p));
+  if (!list.length) list = pool.filter(p => p.n !== avoid);
+  return rnd(list.length ? list : pool);
+}
+function freshPlan(mode){
+  const p = {s: rnd(xPool(mode))};
+  for (const k of ['d','e','m','dn']) p[k] = pickItem(mode, k, null, p);
+  return p;
+}
+const TIMES = {def:{m:'10:00',d:'13:00',e:'18:00',dn:'20:30'}, slow:{m:'12:00',d:'14:30',e:'19:00',dn:'21:00'}};
+const timesFor = mode => (mode==='sick'||mode==='tired') ? TIMES.slow : TIMES.def;
+const CHECK = '<svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>';
+const allDone = d => d && d.done && SLOTS.every(([k]) => d.done[k]);
+// Записка на первом экране. Поменяй под себя.
+const INTRO_NOTE = 'Любимая,\nэти десять дней — только наши.\nКаждое утро открывай один день: дома или в городе — решаем вместе, остальное я уже придумал.\nОдно правило: всё делаем вдвоём.';
+
+const $ = id => document.getElementById(id);
+let view = null, openSet = new Set();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rub = n => n.toLocaleString('ru-RU') + ' ₽';
+
+const tomorrow = () => { if (preview) return 'p'+(st.offset+1); const d = new Date(); d.setDate(d.getDate()+1); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const idxOf = date => st.days.findIndex(d => d.date === date);
+const curIndex = () => {
+  const t = idxOf(today());
+  if (t >= 0) return t;
+  return st.days.length < 10 ? st.days.length : 9;
+};
+const canChoose = () => st.days.length < 10 && idxOf(today()) < 0;
+const canPlanNext = () => { const t = idxOf(today()); return t >= 0 && idxOf(tomorrow()) < 0 && st.days.length < 10 && xok(st.days[t]); };
+const nextLocked = () => { const t = idxOf(today()); return t >= 0 && idxOf(tomorrow()) < 0 && st.days.length < 10 && !xok(st.days[t]); };
+
+function renderTop(){
+  const ci = curIndex();
+  $('days').innerHTML = Array.from({length:10}, (_,i) => {
+    const d = st.days[i];
+    const next = i === st.days.length;
+    const off = !d && !(i === ci && canChoose()) && !(next && canPlanNext());
+    const cls = 'day' + (d ? (d.mode==='h'?' h':d.mode==='c'?' c':' x') : '') + (i===view?' now':'') + (off?' lock':'');
+    const lab = d ? (allDone(d) ? '✓ ' : '') + (d.date === tomorrow() ? 'завтра' : MODES[d.mode].n)
+      : (i===ci && canChoose()) ? 'сегодня' : (next && canPlanNext()) ? 'завтра' : (next && nextLocked()) ? 'после 18+' : '—';
+    return '<button class="'+cls+'" data-i="'+i+'"'+(off?' disabled':'')+' aria-label="День '+(i+1)+'"><b>'+(i+1)+'</b><small>'+lab+'</small></button>';
+  }).join('');
+  $('count').innerHTML = 'Прожито <b>'+st.days.filter(allDone).length+'</b> из 10';
+  const sum = who => st.fines.filter(f=>f.startsWith(who)).reduce((a,f)=>a+(f.endsWith('10')?BIG_FINE:FINE),0);
+  const warn = who => st.fines.filter(f=>f===who+'10').length;
+  $('fines').innerHTML = 'Штрафы: он <b>'+rub(sum('him'))+'</b> · она <b>'+rub(sum('her'))+'</b>' +
+    (warn('him')||warn('her') ? ' · предупреждения '+warn('him')+' / '+warn('her') : '');
+}
+
+function itemHTML(k, label, it, fx, time, done){
+  const steps = it.s.map(s => '<li>'+esc(s)+'</li>').join('');
+  return '<details class="it'+(done?' done':'')+(fx===k||fx==='all'?' fresh':'')+'" data-k="'+k+'"'+(openSet.has(k)?' open':'')+'>'+
+    '<summary><button class="chk" data-chk="'+k+'" aria-pressed="'+!!done+'" aria-label="Сделано: '+label+'">'+CHECK+'</button>'+
+    '<span class="tm"><b>'+time+'</b><span>'+label+'</span></span>'+
+    '<span class="v"><span class="nm">'+esc(it.n)+'</span>'+(it.c?'<em>'+esc(it.c)+'</em>':'')+'<small>'+(openSet.has(k)?'инструкция открыта':'нажми — как делать')+'</small></span>'+
+    '<button class="re" data-re="'+k+'" aria-label="Заменить: '+label+'" title="Заменить">'+RE+'</button></summary>'+
+    '<div class="ins">'+(it.b?'<p class="buy"><b>Купить вместе:</b> '+esc(it.b)+'</p>':'')+'<ol>'+steps+'</ol>'+
+    '<p class="fine">Делаете вдвоём. Кто отлынивает — штраф '+rub(FINE)+'.</p></div></details>';
+}
+
+function renderPanel(fx){
+  const d = st.days[view];
+  if (!d){
+    $('panel').innerHTML =
+      '<h2 class="ask">'+(canChoose() ? 'Каким будет день '+(view+1)+'?' : 'Спланируйте завтра: день '+(view+1))+'</h2>'+
+      '<div class="pick">'+
+        '<button class="big h" data-mode="h">'+ICON_H+'<div><b>Дома</b><span>'+MODES.h.sub+'</span></div></button>'+
+        '<button class="big c" data-mode="c">'+ICON_C+'<div><b>Город</b><span>'+MODES.c.sub+'</span></div></button>'+
+      '</div>'+
+      '<div class="extra"><p>Если что-то пошло не по плану</p><div class="chips">'+
+        ['sick','cold','cash','tired'].map(k=>'<button class="btn" data-mode="'+k+'">'+MODES[k].n+'</button>').join('')+
+      '</div></div>';
+    return;
+  }
+  const p = d.plan, isLast = view === st.days.length-1, isToday = isLast && (d.date === today() || d.date === tomorrow());
+  const xd = d.xd;
+  const xdayHTML = '<div class="xday'+(fx==='xd'?' fresh':'')+'">'+
+    (!xd ? '<div class="xk">18+ на весь день · выберите уровень</div><div class="xrow"><button class="btn rose" data-xl="light">Лёгкая эротика</button><button class="btn rose hot" data-xl="hot">Огонь</button></div>'
+     : '<div class="xk">18+ на весь день · '+XLVL[xd.lvl]+'</div>'+
+       '<div class="xline"><button class="chk'+(xd.done?' on':'')+'" data-xdd aria-pressed="'+!!xd.done+'" aria-label="18+ на день выполнено">'+CHECK+'</button><span class="v">'+esc(xd.t)+'</span><button class="re" data-xre aria-label="Заменить 18+ на день" title="Заменить">'+RE+'</button></div>'+
+       '<div class="xrow"><button class="btn small" data-xl="'+(xd.lvl==='hot'?'light':'hot')+'">Сменить на «'+XLVL[xd.lvl==='hot'?'light':'hot']+'»</button></div>')+
+    '<p class="xnote">Стоп-слово обязательно. Любой может остановить игру в любой момент, и это не обсуждается.</p></div>';
+  d.done = d.done || {};
+  const n = SLOTS.filter(([k]) => d.done[k]).length, T = timesFor(d.mode);
+  const C = 2*Math.PI*18;
+  $('panel').innerHTML =
+    '<article class="card '+(d.mode==='h'?'h':d.mode==='c'?'c':'')+'">'+
+      '<div class="cardhead"><div><div class="kick">День '+(view+1)+' · '+MODES[d.mode].n+'</div>'+
+      '<h2 class="'+(fx==='all'?'fresh':'')+'">'+esc(p.d.n)+'</h2></div>'+
+      '<div class="ring'+(n===4?' full':'')+'"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(230,238,247,.12)" stroke-width="4"/>'+
+        '<circle cx="22" cy="22" r="18" fill="none" stroke="var(--glow)" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+(C*n/4).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 22 22)"/></svg>'+
+        (n===4 ? 'День прожит' : 'Сделано '+n+' из 4')+'</div></div>'+
+      xdayHTML+
+      SLOTS.map(([k,l]) => itemHTML(k, l, p[k], fx, T[k], d.done[k])).join('')+
+      '<div class="secret">'+(d.open
+        ? '<div class="xk">18+ на вечер</div><div class="xline'+(fx==='s'?' fresh':'')+'"><button class="chk'+(d.xdone?' on':'')+'" data-xs aria-pressed="'+!!d.xdone+'" aria-label="18+ на вечер выполнено">'+CHECK+'</button><span class="v">'+esc(p.s)+'</span><button class="re" data-re="s" aria-label="Заменить 18+" title="Заменить">'+RE+'</button></div><div class="xrow"><button class="btn rose" data-dice>Кинуть кость поз</button></div>'
+        : '<button class="lockbtn" id="openSecret">18+ · только для вас двоих</button>')+'</div>'+
+      '<div class="acts"><button class="btn solid" id="whole">Другой план целиком</button>'+
+        ((isToday||preview) && isLast ? '<button class="btn" id="change">Передумали: выбрать заново</button>' : '')+'</div>'+
+      '<div class="rule bottom"><p>Всё делаете <b>только вместе</b>. Кто ленится или не помогает — штраф <b>'+rub(FINE)+'</b>.</p>'+
+        '<div class="chips"><button class="btn gold small" data-fine="him">Штраф ему</button><button class="btn gold small" data-fine="her">Штраф ей</button>'+
+        (st.fines.length?'<button class="btn small" id="unfine">Отменить</button>':'')+'</div></div>'+
+      (view === 9 ? '<div class="final card"><div class="kick">Последний день</div><p id="fnote"></p></div>' : '')+
+    '</article>';
+  const f = $('fnote'); if (f) f.textContent = FINAL_NOTE;
+}
+
+function render(fx){
+  renderTop(); renderPanel(fx);
+  $('hint').textContent = preview ? 'Режим просмотра: дни можно листать без ожидания.'
+    : canChoose() ? 'Новый день открывается каждое утро.'
+    : st.days.length >= 10 ? 'Все десять дней позади. Спасибо, что были вместе.'
+    : nextLocked() ? 'Выполните сегодняшнее 18+ задание — и можно будет спланировать завтра.'
+    : canPlanNext() ? 'Завтрашний день уже можно спланировать заранее.'
+    : 'Следующий день откроется через ' + untilMidnight() + '.';
+  $('dev').hidden = !preview;
+}
+function untilMidnight(){
+  const n = new Date(), m = new Date(n); m.setHours(24,0,0,0);
+  const mins = Math.max(1, Math.round((m - n)/60000));
+  return (mins >= 60 ? Math.floor(mins/60)+' ч ' : '') + (mins%60) + ' мин';
+}
+setInterval(() => { if (!preview && !canChoose() && !nextLocked() && !canPlanNext() && st.days.length < 10) $('hint').textContent = 'Следующий день откроется через ' + untilMidnight() + '.'; else if (canChoose() && view !== curIndex() && !st.days[view]) render(); }, 60000);
+
+document.addEventListener('toggle', e => {
+  const el = e.target; if (!el.matches || !el.matches('details.it')) return;
+  el.open ? openSet.add(el.dataset.k) : openSet.delete(el.dataset.k);
+  const s = el.querySelector('.v small'); if (s) s.textContent = el.open ? 'инструкция открыта' : 'нажми — как делать';
+}, true);
+
+document.addEventListener('click', e => {
+  const dayBtn = e.target.closest('.day');
+  if (dayBtn && !dayBtn.disabled){ view = +dayBtn.dataset.i; openSet.clear(); render(); return; }
+  const m = e.target.closest('[data-mode]');
+  if (m){
+    const mode = m.dataset.mode;
+    const date = canChoose() ? today() : canPlanNext() ? tomorrow() : null;
+    if (!date) return;
+    st.days.push({date, mode, plan: freshPlan(mode), open:false});
+    view = st.days.length-1;
+    openSet.clear(); save(); render('all'); $('panel').scrollIntoView({behavior:'smooth', block:'start'}); return;
+  }
+  const d = st.days[view];
+  const xl = e.target.closest('[data-xl]');
+  if (xl && d){ d.xd = {lvl: xl.dataset.xl, t: rnd(XDAY[xl.dataset.xl]), done:false}; save(); render('xd'); return; }
+  if (e.target.closest('[data-xre]') && d && d.xd){ d.xd.t = rnd(XDAY[d.xd.lvl].filter(x => x !== d.xd.t)); d.xd.done = false; save(); render('xd'); return; }
+  if (e.target.closest('[data-xdd]') && d && d.xd){ d.xd.done = !d.xd.done; save(); render(); return; }
+  if (e.target.closest('[data-xs]') && d){ d.xdone = !d.xdone; save(); render(); return; }
+  const ck = e.target.closest('[data-chk]');
+  if (ck && d){
+    e.preventDefault();
+    d.done = d.done || {}; d.done[ck.dataset.chk] = !d.done[ck.dataset.chk];
+    save(); render(); return;
+  }
+  const re = e.target.closest('[data-re]');
+  if (re && d){
+    e.preventDefault();
+    const k = re.dataset.re;
+    if (k === 's') d.plan.s = rnd(xPool(d.mode).filter(x => x !== d.plan.s));
+    else { d.plan[k] = pickItem(d.mode, k, d.plan[k].n, d.plan); if (d.done) d.done[k] = false; }
+    save(); render(k); return;
+  }
+  if (e.target.closest('#giftOpen')){ st.seen = true; save(); $('intro').classList.remove('show'); return; }
+  const fb = e.target.closest('[data-fine]');
+  if (fb){ st.fines.push(fb.dataset.fine); save(); render(); return; }
+  if (e.target.closest('#unfine')){ st.fines.pop(); save(); render(); return; }
+  if (e.target.closest('#whole') && d){ const old = d.plan; d.plan = freshPlan(d.mode); if (d.plan.d.n === old.d.n) d.plan.d = pickItem(d.mode,'d',old.d.n,d.plan); d.open = false; d.done = {}; openSet.clear(); save(); render('all'); return; }
+  if (e.target.closest('#openSecret') && d){ d.open = true; save(); render('s'); return; }
+  if (e.target.closest('#change') && d && view === st.days.length-1){ st.days.pop(); openSet.clear(); save(); render(); return; }
+  if (e.target.closest('[data-dice]') || e.target.closest('#diceOpen')){ $('veil').classList.add('show'); $('roll').focus(); return; }
+  if (e.target.closest('#roll') || e.target.closest('#die')){ rollDie(); return; }
+  if (e.target.closest('#diceClose') || e.target === $('veil')){ $('veil').classList.remove('show'); return; }
+  if (e.target.closest('#next')){ st.offset++; save(); view = curIndex(); openSet.clear(); render(); return; }
+  if (e.target.closest('#reset')){ st = {days:[], offset:0, fines:[]}; save(); view = 0; render(); $('intro').classList.add('show'); return; }
+});
+
+// SOS
+const mmss = s => pad(Math.floor(s/60))+':'+pad(s%60);
+function renderSOS(){
+  const v = MAKEUP[sos.v];
+  const who = sos.who;
+  $('sosBox').innerHTML =
+    '<div class="kick">SOS · план примирения</div>'+
+    '<h2 id="sosTitle">Мы поссорились</h2>'+
+    '<p class="quote">Гордость — не то оружие, которым пользуются против близких.</p>'+
+    '<div class="step"><span class="no">1</span><div><h3>Стоп на 20 минут</h3><p>Расходитесь по разным комнатам. Без сообщений и хлопанья дверьми. Дышите: вдох на 4, задержка на 7, выдох на 8.</p>'+
+      '<div class="timer"><b id="tm">'+mmss(tLeft)+'</b><button class="btn small" id="tGo">'+(tRun?'Пауза':'Запустить')+'</button><button class="btn small" id="tReset">Сброс</button></div></div></div>'+
+    '<div class="step"><span class="no">2</span><div><h3>Каждый отвечает себе на три вопроса</h3><p>Что я почувствовал? Чего я на самом деле хотел? В чём моя часть вины — пусть даже маленькая?</p></div></div>'+
+    '<div class="step"><span class="no">3</span><div><h3>Выберите, как мириться</h3><div class="seg">'+
+      MAKEUP.map((m,i)=>'<button class="btn small" data-mv="'+i+'" aria-pressed="'+(i===sos.v)+'">'+m.n+'</button>').join('')+
+      '</div><ol class="vsteps">'+v.s.map(x=>'<li>'+x+'</li>').join('')+'</ol></div></div>'+
+    '<div class="step"><span class="no">4</span><div><h3>Кто признаёт ошибку?</h3><p>Тот, кто сказал «прости» первым, — сильный, а не слабый.</p><div class="seg">'+
+      [['him','Я был неправ'],['her','Я была неправа'],['both','Мы оба']].map(([k,l])=>'<button class="btn small" data-who="'+k+'" aria-pressed="'+(who===k)+'">'+l+'</button>').join('')+
+      '</div></div></div>'+
+    '<div class="step"><span class="no">5</span><div><h3>Объятие на 20 секунд</h3><p>Именно столько нужно, чтобы тело поверило, что ссора закончилась.</p></div></div>'+
+    '<div class="step"><span class="no">6</span><div><h3>Правила, пока вы в ссоре</h3>'+
+      '<div class="ban">Нельзя: молчать больше часа, уходить из дома, вспоминать старое, оскорблять, угрожать расставанием, отказываться от шагов примирения. '+
+      'Нарушил — штраф <b>'+rub(BIG_FINE)+'</b> и предупреждение.</div>'+
+      '<div class="seg"><button class="btn gold small" data-big="him">Штраф ему · 10 000</button><button class="btn gold small" data-big="her">Штраф ей · 10 000</button></div></div></div>'+
+    '<div class="step"><span class="no">7</span><div><h3>Награда тому, кто признал ошибку</h3>'+
+      (!who ? '<p>Откроется, когда выберете в шаге 4, кто признал ошибку.</p>'
+       : !sos.open ? '<button class="lockbtn" id="rwOpen">18+ · открыть награду</button>'
+       : '<div class="reward"><p>'+REWARD[who].t+'</p><small>Награда — подарок, а не долг: только когда оба хотят. Если сейчас не время — назначьте, когда.</small>'+
+         '<p class="letter">'+esc(REWARD[who].l)+'</p></div>')+
+    '</div></div>'+
+    '<div class="acts"><button class="btn solid" id="sosDone">Мы помирились</button><button class="btn" id="sosClose">Закрыть</button></div>';
+}
+function tick1(){ tLeft = Math.max(0, tLeft-1); const el = $('tm'); if (el) el.textContent = mmss(tLeft); if (!tLeft){ clearInterval(tRun); tRun = null; renderSOS(); } }
+document.addEventListener('click', e => {
+  if (e.target.closest('#sosOpen')){ renderSOS(); $('sos').classList.add('show'); return; }
+  if (!$('sos').classList.contains('show')) return;
+  if (e.target === $('sos') || e.target.closest('#sosClose')){ $('sos').classList.remove('show'); return; }
+  if (e.target.closest('#sosDone')){ sos = {who:null, v:0, open:false}; clearInterval(tRun); tRun = null; tLeft = 1200; $('sos').classList.remove('show'); return; }
+  if (e.target.closest('#tGo')){ if (tRun){ clearInterval(tRun); tRun = null; } else tRun = setInterval(tick1, 1000); renderSOS(); return; }
+  if (e.target.closest('#tReset')){ clearInterval(tRun); tRun = null; tLeft = 1200; renderSOS(); return; }
+  const mv = e.target.closest('[data-mv]'); if (mv){ sos.v = +mv.dataset.mv; renderSOS(); return; }
+  const w = e.target.closest('[data-who]'); if (w){ sos.who = w.dataset.who; sos.open = false; renderSOS(); return; }
+  if (e.target.closest('#rwOpen')){ sos.open = true; renderSOS(); return; }
+  const b = e.target.closest('[data-big]'); if (b){ st.fines.push(b.dataset.big+'10'); save(); renderTop(); return; }
+});
+
+// кость-додекаэдр
+const pt = (r, a) => (100 + r*Math.cos(a)).toFixed(1)+','+(100 + r*Math.sin(a)).toFixed(1);
+const A = i => -Math.PI/2 + i*Math.PI/5;
+$('outer').setAttribute('points', Array.from({length:10},(_,i)=>pt(i%2?84:92, A(i))).join(' '));
+$('inner').setAttribute('points', Array.from({length:5},(_,i)=>pt(46, A(i*2))).join(' '));
+$('spokes').innerHTML = Array.from({length:5},(_,i)=>{const a=pt(46,A(i*2)).split(','),b=pt(92,A(i*2)).split(',');return '<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"/>'}).join('');
+let lastPose = -1, rolling = false;
+function rollDie(){
+  if (rolling) return; rolling = true;
+  const die = $('die'); die.classList.remove('roll'); void die.getBBox(); die.classList.add('roll');
+  let k = 0;
+  const flick = setInterval(()=>{ $('face').textContent = 1 + Math.floor(Math.random()*12); if (++k > 8) clearInterval(flick); }, 90);
+  let i; do { i = Math.floor(Math.random()*12); } while (i === lastPose);
+  lastPose = i;
+  setTimeout(()=>{ clearInterval(flick); $('face').textContent = i+1; $('pos').textContent = POSES[i][0]; $('posd').textContent = POSES[i][1]; rolling = false; }, 900);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ $('veil').classList.remove('show'); $('sos').classList.remove('show'); } });
+
+view = curIndex();
+render();
+$('giftNote').textContent = INTRO_NOTE;
+if (!st.seen) $('intro').classList.add('show');
+
+// снег
+const cv = $('snow'), cx = cv.getContext('2d');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W, H, flakes = [];
+function size(){
+  const r = devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  cv.width = W*r; cv.height = H*r; cx.setTransform(r,0,0,r,0,0);
+  const n = Math.round(Math.min(140, W*H/9000));
+  flakes = Array.from({length:n}, () => ({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.8+.4, s:Math.random()*.5+.2, w:Math.random()*6.28}));
+}
+function tick(){
+  cx.clearRect(0,0,W,H);
+  cx.fillStyle = '#e6eef7';
+  for (const f of flakes){
+    f.y += f.s; f.w += .01; f.x += Math.sin(f.w)*.3;
+    if (f.y > H+4){ f.y = -4; f.x = Math.random()*W; }
+    cx.globalAlpha = .25 + f.r/3;
+    cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283); cx.fill();
+  }
+  requestAnimationFrame(tick);
+}
+if (!reduce){ size(); addEventListener('resize', size); tick(); }
+}
+</script>
+</body>
+</html>
