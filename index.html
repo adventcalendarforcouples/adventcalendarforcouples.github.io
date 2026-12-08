@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Advent Calendar for Couples</title>
@@ -199,6 +199,21 @@ details.it .ins{margin-left:0}
 .ins{margin-left:0}
 .big b{font-size:20px}
 }
+[hidden]{display:none!important}
+/* аккаунт */
+.authbox{text-align:left}
+.authbox h2,.authbox .kick{text-align:center}
+.gift p.authp{font-size:15px;color:#d9c2b6;margin:0 0 20px;text-align:center}
+.fld{display:block;margin:0 0 12px}
+.fld span{display:block;font-size:13px;color:#e8b49c;margin:0 0 6px}
+.fld input{width:100%;box-sizing:border-box;min-height:50px;padding:12px 16px;border-radius:14px;border:1px solid rgba(196,122,88,.45);background:rgba(0,0,0,.28);color:#fff;font:16px Manrope,sans-serif;outline:none}
+.fld input:focus{border-color:#e8b49c;box-shadow:0 0 0 3px rgba(232,180,156,.18)}
+.gift p.aerr{min-height:1.3em;color:#ff9a9a;font-size:14px;margin:4px 0 0}
+.authbox .acts{justify-content:center;margin-top:14px}
+.linkbtn{display:block;margin:16px auto 0;background:none;border:0;color:var(--mute);font:14px Manrope,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.acct .dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.acct .dot.ok{background:#7ee0a1}.acct .dot.wait{background:var(--gold)}.acct .dot.off{background:#ff7a7a}
 @media(prefers-reduced-motion:reduce){#snow{display:none}.big,.big::after,.card,.fresh,.dicebox,#die.roll .g{transition:none;animation:none}}
 </style>
 </head>
@@ -216,6 +231,8 @@ details.it .ins{margin-left:0}
   <section class="panel" id="panel" aria-live="polite"></section>
   <div class="foot">
     <span id="hint"></span>
+    <button class="btn small" id="skip" hidden>Следующий день →</button>
+    <span class="acct" id="acct"></span>
     <span class="chips" id="dev" hidden><button class="btn" id="next">Следующий день</button><button class="btn" id="reset">Сбросить всё</button></span>
   </div>
 </main>
@@ -253,6 +270,19 @@ details.it .ins{margin-left:0}
   </div>
 </div>
 
+<div class="veil" id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <form class="gift authbox" id="authForm" novalidate>
+    <div class="kick">Общий аккаунт</div>
+    <h2 id="authTitle">Вход для двоих</h2>
+    <p class="authp">Один логин и пароль на двоих. Заходите с обоих телефонов — прогресс общий.</p>
+    <label class="fld"><span>Логин</span><input id="aLogin" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="40"></label>
+    <label class="fld"><span>Пароль · от 6 символов</span><input id="aPass" name="password" type="password" autocomplete="current-password"></label>
+    <p class="aerr" id="aErr" role="alert"></p>
+    <div class="acts"><button class="btn solid" type="submit" data-am="in">Войти</button><button class="btn" type="submit" data-am="up">Создать аккаунт</button></div>
+    <button class="linkbtn" type="button" id="authSkip">Без аккаунта — только на этом телефоне</button>
+  </form>
+</div>
+
 <div class="veil" id="sos" role="dialog" aria-modal="true" aria-labelledby="sosTitle">
   <div class="sosbox" id="sosBox"></div>
 </div>
@@ -262,6 +292,8 @@ details.it .ins{margin-left:0}
 // Записка, которая появится в десятый день. Поменяй текст под себя.
 const FINAL_NOTE = 'Десять дней — и все наши.\nСпасибо, что ты рядом.\nС Новым годом, любимая.';
 const FINE = 2000, BIG_FINE = 10000;
+// Общий аккаунт: адрес проекта Supabase и его публичный anon key. Пусто — всё хранится только на телефоне.
+const SUPA = {url:'https://yszjwhqhwhfjjsqehcpk.supabase.co', key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzemp3aHFod2hmampzcWVoY3BrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NTg4OTEsImV4cCI6MjExMjMzNDg5MX0.3vXjRjT94V4cCjNlcgxCNBLm4hjFMvZTqTVoXpVGYMk'};
 
 // SOS: варианты примирения
 const MAKEUP = [
@@ -538,8 +570,11 @@ const todayReal = () => { const d=new Date(); return d.getFullYear()+'-'+pad(d.g
 
 let st = {days:[], offset:0, fines:[]};
 try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {} };
-const today = () => preview ? 'p'+st.offset : todayReal();
+let pushLater = () => {};
+const save = () => { st._ts = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {} pushLater(); };
+// st.shift — на сколько дней календарь «забежал вперёд» кнопкой «Следующий день»
+const dateIn = add => { const d = new Date(); d.setDate(d.getDate()+add); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const today = () => preview ? 'p'+st.offset : dateIn(st.shift||0);
 
 const rnd = a => a[Math.floor(Math.random()*a.length)];
 // чтобы в одном дне не было два катка или два кино подряд
@@ -573,7 +608,7 @@ let view = null, openSet = new Set();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rub = n => n.toLocaleString('ru-RU') + ' ₽';
 
-const tomorrow = () => { if (preview) return 'p'+(st.offset+1); const d = new Date(); d.setDate(d.getDate()+1); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const tomorrow = () => preview ? 'p'+(st.offset+1) : dateIn((st.shift||0)+1);
 const idxOf = date => st.days.findIndex(d => d.date === date);
 const curIndex = () => {
   const t = idxOf(today());
@@ -669,6 +704,7 @@ function render(fx){
     : canPlanNext() ? 'Завтрашний день уже можно спланировать заранее.'
     : 'Следующий день откроется через ' + untilMidnight() + '.';
   $('dev').hidden = !preview;
+  $('skip').hidden = preview || idxOf(today()) < 0 || st.days.length >= 10;
 }
 function untilMidnight(){
   const n = new Date(), m = new Date(n); m.setHours(24,0,0,0);
@@ -715,7 +751,7 @@ document.addEventListener('click', e => {
     else { d.plan[k] = pickItem(d.mode, k, d.plan[k].n, d.plan); if (d.done) d.done[k] = false; }
     save(); render(k); return;
   }
-  if (e.target.closest('#giftOpen')){ st.seen = true; save(); $('intro').classList.remove('show'); return; }
+  if (e.target.closest('#giftOpen')){ st.seen = true; save(); $('intro').classList.remove('show'); maybeAuth(); return; }
   const fb = e.target.closest('[data-fine]');
   if (fb){ st.fines.push(fb.dataset.fine); save(); render(); return; }
   if (e.target.closest('#unfine')){ st.fines.pop(); save(); render(); return; }
@@ -725,6 +761,10 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-dice]') || e.target.closest('#diceOpen')){ $('veil').classList.add('show'); $('roll').focus(); return; }
   if (e.target.closest('#roll') || e.target.closest('#die')){ rollDie(); return; }
   if (e.target.closest('#diceClose') || e.target === $('veil')){ $('veil').classList.remove('show'); return; }
+  if (e.target.closest('#skip')){
+    if (!confirm('Перейти к следующему дню прямо сейчас?\nНужно, если прогресс потерялся или день прошёл мимо. Календарь сдвинется на день вперёд.')) return;
+    st.shift = (st.shift||0) + 1; save(); view = curIndex(); openSet.clear(); render(); scrollTo({top:0, behavior:'smooth'}); return;
+  }
   if (e.target.closest('#next')){ st.offset++; save(); view = curIndex(); openSet.clear(); render(); return; }
   if (e.target.closest('#reset')){ st = {days:[], offset:0, fines:[]}; save(); view = 0; render(); $('intro').classList.add('show'); return; }
 });
@@ -796,6 +836,133 @@ view = curIndex();
 render();
 $('giftNote').textContent = INTRO_NOTE;
 if (!st.seen) $('intro').classList.add('show');
+
+// ── общий аккаунт: вход по логину и паролю, прогресс в Supabase ──
+const AUTH_KEY = 'acfc.auth', LOCAL_KEY = 'acfc.local';
+const cloud = !!(SUPA.url && SUPA.key) && !preview && !!(window.crypto && crypto.subtle);
+let auth = null; try { auth = JSON.parse(localStorage.getItem(AUTH_KEY)); } catch(e) {}
+let syncState = '', pushT = null, pulling = false;
+const saveAuth = () => { try { auth ? localStorage.setItem(AUTH_KEY, JSON.stringify(auth)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} };
+// логин превращаем в служебный адрес: кириллица и пробелы работают, настоящая почта не нужна
+async function mailOf(login){
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('acfc:'+login.trim().toLowerCase()));
+  return 'u'+[...new Uint8Array(b)].slice(0,20).map(x => x.toString(16).padStart(2,'0')).join('')+'@acfc.app';
+}
+async function api(path, opt, tok){
+  opt = opt || {};
+  const h = {'apikey':SUPA.key, 'Content-Type':'application/json'};
+  if (tok) h.Authorization = 'Bearer '+tok;
+  Object.assign(h, opt.headers || {});
+  const r = await fetch(SUPA.url.replace(/\/+$/,'')+path, {method:opt.method||'GET', headers:h, body:opt.body});
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch(e) {}
+  if (!r.ok){ const er = new Error((j && (j.error_code || j.code || j.error || j.msg || j.message)) || ('http '+r.status)); er.status = r.status; throw er; }
+  return j;
+}
+function setSession(j, login){
+  auth = {access:j.access_token, refresh:j.refresh_token, exp:Date.now()+(j.expires_in||3600)*1000,
+          uid:(j.user && j.user.id) || (auth && auth.uid), login:login || (auth && auth.login) || ''};
+  saveAuth();
+}
+async function token(){
+  if (!auth) throw new Error('no auth');
+  if (Date.now() < auth.exp - 60000) return auth.access;
+  try { setSession(await api('/auth/v1/token?grant_type=refresh_token', {method:'POST', body:JSON.stringify({refresh_token:auth.refresh})})); return auth.access; }
+  catch(e){ if (e.status === 400 || e.status === 401){ auth = null; saveAuth(); renderAcct(); showAuth(); } throw e; }
+}
+function applyRemote(remote){
+  st = Object.assign({days:[], offset:0, fines:[]}, remote);
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {}
+  if (st.seen) $('intro').classList.remove('show');
+  view = curIndex(); openSet.clear(); render();
+}
+async function push(){
+  if (!cloud || !auth) return;
+  clearTimeout(pushT); pushT = null;
+  try {
+    const t = await token();
+    await api('/rest/v1/progress?on_conflict=user_id', {method:'POST', headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify({user_id:auth.uid, state:st, updated_at:new Date().toISOString()})}, t);
+    setSync('ok');
+  } catch(e){ setSync('off'); }
+}
+pushLater = () => { if (!cloud || !auth) return; setSync('wait'); clearTimeout(pushT); pushT = setTimeout(push, 700); };
+async function pull(first){
+  if (!cloud || !auth || pulling) return;
+  pulling = true;
+  try {
+    const t = await token();
+    const rows = await api('/rest/v1/progress?select=state', {}, t);
+    const remote = rows && rows[0] && rows[0].state;
+    const lt = st._ts || 0, rt = (remote && remote._ts) || 0;
+    // первый вход на телефоне: берём общий прогресс, если он уже начат
+    const take = remote && (first ? ((remote.days||[]).length > 0 || !st.days.length) : rt > lt);
+    if (take) { applyRemote(remote); setSync('ok'); }
+    else if (!remote || first || lt > rt) { pulling = false; await push(); }
+    else setSync('ok');
+  } catch(e){ setSync('off'); }
+  pulling = false;
+}
+function setSync(s){ syncState = s; renderAcct(); }
+function renderAcct(){
+  const el = $('acct');
+  if (!cloud){ el.innerHTML = ''; return; }
+  if (!auth){ el.innerHTML = '<button class="btn small" id="authShow">Войти — общий прогресс на двоих</button>'; return; }
+  const s = {ok:'всё сохранено', wait:'сохраняю…', off:'нет связи, сохраню позже'}[syncState] || 'подключаюсь…';
+  el.innerHTML = '<span class="dot '+syncState+'"></span><span>'+esc(auth.login)+' · '+s+'</span><button class="btn small" id="logout">Выйти</button>';
+}
+function showAuth(){
+  if (!cloud || auth) return;
+  $('aErr').textContent = '';
+  $('auth').classList.add('show');
+  setTimeout(() => $('aLogin').focus(), 60);
+}
+function maybeAuth(){ let skip = false; try { skip = localStorage.getItem(LOCAL_KEY) === '1'; } catch(e) {} if (!skip) showAuth(); }
+
+$('authForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const mode = (e.submitter && e.submitter.dataset.am) || 'in';
+  const login = $('aLogin').value.trim(), pass = $('aPass').value, er = $('aErr');
+  er.textContent = '';
+  if (!login){ er.textContent = 'Придумайте логин'; return; }
+  if (pass.length < 6){ er.textContent = 'Пароль — минимум 6 символов'; return; }
+  const bs = $('authForm').querySelectorAll('button');
+  bs.forEach(b => b.disabled = true);
+  try {
+    const email = await mailOf(login);
+    let j;
+    if (mode === 'up'){
+      j = await api('/auth/v1/signup', {method:'POST', body:JSON.stringify({email, password:pass})});
+      if (!j || !j.access_token){ const x = new Error('confirm'); x.status = -1; throw x; }
+    } else j = await api('/auth/v1/token?grant_type=password', {method:'POST', body:JSON.stringify({email, password:pass})});
+    setSession(j, login);
+    try { localStorage.removeItem(LOCAL_KEY); } catch(_) {}
+    $('aPass').value = '';
+    $('auth').classList.remove('show');
+    setSync('');
+    await pull(true);
+  } catch(err){
+    const m = String(err.message);
+    er.textContent = m === 'confirm' ? 'Аккаунт создан, но вход закрыт: в Supabase выключите подтверждение почты' :
+      /already|exists/i.test(m) ? 'Такой логин уже занят. Если он ваш — нажмите «Войти»' :
+      /invalid_credentials|invalid_grant|invalid login/i.test(m) ? 'Неверный логин или пароль' :
+      /weak_password/i.test(m) ? 'Пароль слишком простой, придумайте другой' :
+      err.status === 429 ? 'Слишком много попыток, подождите минуту' :
+      !err.status ? 'Нет связи с сервером, проверьте интернет' : 'Ошибка: '+m;
+  } finally { bs.forEach(b => b.disabled = false); }
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('#authShow')){ showAuth(); return; }
+  if (e.target.closest('#authSkip')){ try { localStorage.setItem(LOCAL_KEY, '1'); } catch(_) {} $('auth').classList.remove('show'); renderAcct(); return; }
+  if (e.target.closest('#logout')){ clearTimeout(pushT); auth = null; saveAuth(); setSync(''); showAuth(); return; }
+});
+renderAcct();
+if (cloud){
+  if (auth) pull(); else if (st.seen) maybeAuth();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+  addEventListener('focus', () => pull());
+  addEventListener('online', () => pull());
+  setInterval(() => { if (!document.hidden) pull(); }, 20000);
+}
 
 // снег
 const cv = $('snow'), cx = cv.getContext('2d');
