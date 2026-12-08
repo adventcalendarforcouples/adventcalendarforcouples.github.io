@@ -210,6 +210,11 @@ details.it .ins{margin-left:0}
 .fld input:focus{border-color:#e8b49c;box-shadow:0 0 0 3px rgba(232,180,156,.18)}
 .gift p.aerr{min-height:1.3em;color:#ff9a9a;font-size:14px;margin:4px 0 0}
 .authbox .acts{justify-content:center;margin-top:14px}
+.authbox .acts .btn{min-width:60%}
+.tabs{display:flex;gap:4px;padding:4px;margin:0 0 18px;border-radius:999px;background:rgba(0,0,0,.3);border:1px solid rgba(196,122,88,.3)}
+.tab{flex:1;min-height:42px;border:0;border-radius:999px;background:transparent;color:#d9c2b6;font:500 14px Manrope,sans-serif;cursor:pointer;transition:background .2s,color .2s}
+.tab[aria-selected=true]{background:#e8b49c;color:#2a1510}
+.toast{position:fixed;z-index:6;left:50%;top:18px;transform:translateX(-50%);padding:12px 20px;border-radius:999px;background:rgba(10,14,26,.92);border:1px solid var(--line);font-size:15px;box-shadow:0 20px 50px -20px #000;animation:rise .4s cubic-bezier(.2,.8,.2,1)}
 .linkbtn{display:block;margin:16px auto 0;background:none;border:0;color:var(--mute);font:14px Manrope,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .acct .dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
@@ -272,15 +277,26 @@ details.it .ins{margin-left:0}
 
 <div class="veil" id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <form class="gift authbox" id="authForm" novalidate>
-    <div class="kick">Общий аккаунт</div>
-    <h2 id="authTitle">Вход для двоих</h2>
-    <p class="authp">Один логин и пароль на двоих. Заходите с обоих телефонов — прогресс общий.</p>
+    <div class="tabs" role="tablist"><button type="button" class="tab" data-amode="in" role="tab">Войти</button><button type="button" class="tab" data-amode="up" role="tab">Новый аккаунт</button></div>
+    <h2 id="authTitle">Вход</h2>
+    <p class="authp" id="authLead"></p>
     <label class="fld"><span>Логин</span><input id="aLogin" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="40"></label>
-    <label class="fld"><span>Пароль · от 6 символов</span><input id="aPass" name="password" type="password" autocomplete="current-password"></label>
+    <label class="fld"><span id="aPassL">Пароль</span><input id="aPass" name="password" type="password" autocomplete="current-password"></label>
+    <label class="fld" id="aPass2F"><span>Повторите пароль</span><input id="aPass2" type="password" autocomplete="new-password"></label>
     <p class="aerr" id="aErr" role="alert"></p>
-    <div class="acts"><button class="btn solid" type="submit" data-am="in">Войти</button><button class="btn" type="submit" data-am="up">Создать аккаунт</button></div>
+    <div class="acts"><button class="btn solid" type="submit" id="aGo">Войти</button></div>
+    <button class="linkbtn" type="button" id="aSwap"></button>
     <button class="linkbtn" type="button" id="authSkip">Без аккаунта — только на этом телефоне</button>
   </form>
+</div>
+
+<div class="veil" id="skipBox" role="dialog" aria-modal="true" aria-labelledby="skipTitle">
+  <div class="gift">
+    <div class="kick">Следующий день</div>
+    <h2 id="skipTitle">Перейти дальше?</h2>
+    <p class="authp">Если прогресс потерялся или день прошёл мимо — календарь сдвинется на день вперёд, и откроется следующий день.</p>
+    <div class="acts" style="justify-content:center"><button class="btn solid" id="skipYes">Да, следующий день</button><button class="btn" id="skipNo">Отмена</button></div>
+  </div>
 </div>
 
 <div class="veil" id="sos" role="dialog" aria-modal="true" aria-labelledby="sosTitle">
@@ -706,6 +722,10 @@ function render(fx){
   $('dev').hidden = !preview;
   $('skip').hidden = preview || idxOf(today()) < 0 || st.days.length >= 10;
 }
+function toast(t){
+  const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status'); el.textContent = t;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+}
 function untilMidnight(){
   const n = new Date(), m = new Date(n); m.setHours(24,0,0,0);
   const mins = Math.max(1, Math.round((m - n)/60000));
@@ -761,9 +781,13 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-dice]') || e.target.closest('#diceOpen')){ $('veil').classList.add('show'); $('roll').focus(); return; }
   if (e.target.closest('#roll') || e.target.closest('#die')){ rollDie(); return; }
   if (e.target.closest('#diceClose') || e.target === $('veil')){ $('veil').classList.remove('show'); return; }
-  if (e.target.closest('#skip')){
-    if (!confirm('Перейти к следующему дню прямо сейчас?\nНужно, если прогресс потерялся или день прошёл мимо. Календарь сдвинется на день вперёд.')) return;
-    st.shift = (st.shift||0) + 1; save(); view = curIndex(); openSet.clear(); render(); scrollTo({top:0, behavior:'smooth'}); return;
+  if (e.target.closest('#skip')){ $('skipBox').classList.add('show'); return; }
+  if (e.target.closest('#skipNo') || e.target === $('skipBox')){ $('skipBox').classList.remove('show'); return; }
+  if (e.target.closest('#skipYes')){
+    $('skipBox').classList.remove('show');
+    st.shift = (st.shift||0) + 1; save(); view = curIndex(); openSet.clear(); render('all');
+    scrollTo({top:0, behavior:'smooth'});
+    toast('Открыт день '+(view+1)); return;
   }
   if (e.target.closest('#next')){ st.offset++; save(); view = curIndex(); openSet.clear(); render(); return; }
   if (e.target.closest('#reset')){ st = {days:[], offset:0, fines:[]}; save(); view = 0; render(); $('intro').classList.add('show'); return; }
@@ -830,7 +854,7 @@ function rollDie(){
   lastPose = i;
   setTimeout(()=>{ clearInterval(flick); $('face').textContent = i+1; $('pos').textContent = POSES[i][0]; $('posd').textContent = POSES[i][1]; rolling = false; }, 900);
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape'){ $('veil').classList.remove('show'); $('sos').classList.remove('show'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ $('veil').classList.remove('show'); $('skipBox').classList.remove('show'); $('sos').classList.remove('show'); } });
 
 view = curIndex();
 render();
@@ -910,9 +934,25 @@ function renderAcct(){
   const s = {ok:'всё сохранено', wait:'сохраняю…', off:'нет связи, сохраню позже'}[syncState] || 'подключаюсь…';
   el.innerHTML = '<span class="dot '+syncState+'"></span><span>'+esc(auth.login)+' · '+s+'</span><button class="btn small" id="logout">Выйти</button>';
 }
-function showAuth(){
-  if (!cloud || auth) return;
+let authMode = 'up';
+function setAuthMode(m){
+  authMode = m;
+  const up = m === 'up';
+  document.querySelectorAll('[data-amode]').forEach(b => b.setAttribute('aria-selected', b.dataset.amode === m));
+  $('authTitle').textContent = up ? 'Новый аккаунт' : 'Вход';
+  $('authLead').textContent = up ? 'Создайте один логин и пароль на двоих. Потом войдите с ними на втором телефоне — прогресс будет общим.'
+                                 : 'Введите логин и пароль, которые вы создали. Прогресс подтянется сам.';
+  $('aPassL').textContent = up ? 'Пароль · от 6 символов' : 'Пароль';
+  $('aPass').setAttribute('autocomplete', up ? 'new-password' : 'current-password');
+  $('aPass2F').hidden = !up;
+  $('aGo').textContent = up ? 'Создать аккаунт' : 'Войти';
+  $('aSwap').textContent = up ? 'Уже есть аккаунт? Войти' : 'Ещё нет аккаунта? Создать';
   $('aErr').textContent = '';
+}
+function showAuth(m){
+  if (!cloud || auth) return;
+  let had = false; try { had = !!localStorage.getItem('acfc.had'); } catch(e) {}
+  setAuthMode(m || (had ? 'in' : 'up'));
   $('auth').classList.add('show');
   setTimeout(() => $('aLogin').focus(), 60);
 }
@@ -920,13 +960,15 @@ function maybeAuth(){ let skip = false; try { skip = localStorage.getItem(LOCAL_
 
 $('authForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const mode = (e.submitter && e.submitter.dataset.am) || 'in';
+  const mode = authMode;
   const login = $('aLogin').value.trim(), pass = $('aPass').value, er = $('aErr');
   er.textContent = '';
-  if (!login){ er.textContent = 'Придумайте логин'; return; }
-  if (pass.length < 6){ er.textContent = 'Пароль — минимум 6 символов'; return; }
-  const bs = $('authForm').querySelectorAll('button');
+  if (!login){ er.textContent = mode === 'up' ? 'Придумайте логин' : 'Введите логин'; return; }
+  if (pass.length < 6){ er.textContent = mode === 'up' ? 'Пароль — минимум 6 символов' : 'Неверный логин или пароль'; return; }
+  if (mode === 'up' && pass !== $('aPass2').value){ er.textContent = 'Пароли не совпадают'; return; }
+  const bs = $('authForm').querySelectorAll('button'), goTxt = $('aGo').textContent;
   bs.forEach(b => b.disabled = true);
+  $('aGo').textContent = 'Подождите…';
   try {
     const email = await mailOf(login);
     let j;
@@ -936,22 +978,26 @@ $('authForm').addEventListener('submit', async e => {
     } else j = await api('/auth/v1/token?grant_type=password', {method:'POST', body:JSON.stringify({email, password:pass})});
     setSession(j, login);
     try { localStorage.removeItem(LOCAL_KEY); } catch(_) {}
-    $('aPass').value = '';
+    $('aPass').value = ''; $('aPass2').value = '';
+    try { localStorage.setItem('acfc.had', '1'); } catch(_) {}
     $('auth').classList.remove('show');
     setSync('');
+    toast(mode === 'up' ? 'Аккаунт создан — вы вошли' : 'Вы вошли');
     await pull(true);
   } catch(err){
     const m = String(err.message);
     er.textContent = m === 'confirm' ? 'Аккаунт создан, но вход закрыт: в Supabase выключите подтверждение почты' :
-      /already|exists/i.test(m) ? 'Такой логин уже занят. Если он ваш — нажмите «Войти»' :
+      /already|exists/i.test(m) ? 'Такой логин уже занят. Если он ваш — откройте вкладку «Войти»' :
       /invalid_credentials|invalid_grant|invalid login/i.test(m) ? 'Неверный логин или пароль' :
       /weak_password/i.test(m) ? 'Пароль слишком простой, придумайте другой' :
       err.status === 429 ? 'Слишком много попыток, подождите минуту' :
       !err.status ? 'Нет связи с сервером, проверьте интернет' : 'Ошибка: '+m;
-  } finally { bs.forEach(b => b.disabled = false); }
+  } finally { bs.forEach(b => b.disabled = false); $('aGo').textContent = goTxt; }
 });
 document.addEventListener('click', e => {
   if (e.target.closest('#authShow')){ showAuth(); return; }
+  const am = e.target.closest('[data-amode]'); if (am){ setAuthMode(am.dataset.amode); return; }
+  if (e.target.closest('#aSwap')){ setAuthMode(authMode === 'up' ? 'in' : 'up'); return; }
   if (e.target.closest('#authSkip')){ try { localStorage.setItem(LOCAL_KEY, '1'); } catch(_) {} $('auth').classList.remove('show'); renderAcct(); return; }
   if (e.target.closest('#logout')){ clearTimeout(pushT); auth = null; saveAuth(); setSync(''); showAuth(); return; }
 });
