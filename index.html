@@ -10,7 +10,7 @@
 <meta name="claude:search" content="Новогодний календарь для пары на десять выходных. Каждое утро выбираете, провести день дома или в городе, либо особый случай (болеем, мороз, без денег, нет сил), и получаете расписание со временем: завтрак, день, вечер и ужин, которые можно отмечать галочками; у каждого пункта пошаговая инструкция и список покупок, всё делается вдвоём. Утром выбирается 18+ задание на день (лёгкое или огонь); после его выполнения можно заранее спланировать только завтрашний день. Есть кнопка SOS с пошаговым планом примирения после ссоры, счётчик штрафов, скрытое задание 18+ и двенадцатигранная кость поз. Тёмный зимний интерфейс со снегом и стеклянными карточками.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Unbounded:wght@300;500&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE  occasion, тихо и дорого: подарок, а не сайт
    IDEA   ночная витрина бутика зимой: десять ячеек-дней и стеклянная карта дня
@@ -229,14 +229,164 @@ details.it .ins{margin-left:0}
 .acct .dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .acct .dot.ok{background:#7ee0a1}.acct .dot.wait{background:var(--gold)}.acct .dot.off{background:#ff7a7a}
 @media(prefers-reduced-motion:reduce){#snow{display:none}.big,.big::after,.card,.fresh,.dicebox,#die.roll .g{transition:none;animation:none}}
+/* ═════════ v2 · визуал: сияние, гирлянда, дверцы, таймлайн, салют ═════════ */
+@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
+body{background:#04060d}
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.aurora i{position:absolute;border-radius:50%;will-change:transform;animation:drift 28s ease-in-out infinite alternate}
+.aurora i:nth-child(1){width:70vmax;height:55vmax;left:35%;top:-25vmax;background:radial-gradient(closest-side,rgba(64,104,206,.42),rgba(64,104,206,0))}
+.aurora i:nth-child(2){width:60vmax;height:50vmax;left:-25%;top:-5vmax;background:radial-gradient(closest-side,rgba(176,96,66,.32),rgba(176,96,66,0));animation-duration:34s;animation-delay:-9s}
+.aurora i:nth-child(3){width:55vmax;height:45vmax;left:15%;top:45vh;background:radial-gradient(closest-side,rgba(232,96,128,.16),rgba(232,96,128,0));animation-duration:40s;animation-delay:-17s}
+.aurora i:nth-child(4){width:50vmax;height:40vmax;left:60%;top:35vh;background:radial-gradient(closest-side,rgba(90,210,190,.12),rgba(90,210,190,0));animation-duration:31s;animation-delay:-4s}
+@keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-7vw,5vh,0) scale(1.18)}100%{transform:translate3d(6vw,-4vh,0) scale(.92)}}
+.grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.09;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+
+/* гирлянда */
+.garland{position:absolute;left:0;right:0;top:0;height:86px;pointer-events:none;z-index:2;overflow:hidden}
+.garland svg{position:absolute;inset:0;width:100%;height:100%}
+.garland path{fill:none;stroke:rgba(200,210,230,.28);stroke-width:1.3;vector-effect:non-scaling-stroke}
+.bulb{position:absolute;width:9px;height:14px;margin:-1px 0 0 -4.5px;border-radius:50% 50% 46% 46%/55% 55% 45% 45%;background:var(--c);transform:rotate(var(--r));transform-origin:50% -3px;box-shadow:0 0 6px 1px var(--c),0 0 24px 6px var(--g);animation:twinkle var(--d) ease-in-out infinite var(--dl)}
+.bulb::before{content:"";position:absolute;left:2px;top:-4px;width:5px;height:5px;border-radius:1.5px;background:#2b3140}
+.bulb::after{content:"";position:absolute;left:2px;top:3px;width:2.5px;height:4px;border-radius:50%;background:rgba(255,255,255,.75)}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.28;box-shadow:0 0 2px 0 var(--c)}}
+
+/* шапка */
+.wrap{padding-top:clamp(84px,9vw,110px)}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font:500 12px Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#c9b59a;margin:0 0 16px;padding:7px 14px 7px 10px;border-radius:999px;background:rgba(242,196,109,.06);border:1px solid rgba(242,196,109,.2)}
+.eyebrow .spark{color:var(--gold);font-size:13px;animation:glint 3.4s ease-in-out infinite;display:inline-block}
+@keyframes glint{0%,100%{transform:scale(1) rotate(0);opacity:.8}50%{transform:scale(1.35) rotate(90deg);opacity:1;text-shadow:0 0 12px var(--gold)}}
+h1{font-size:clamp(40px,6.6vw,74px);line-height:1;background:linear-gradient(180deg,#fff 30%,#b9c6dc);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.08em}
+h1 em{font:italic 500 1.22em/0.9 'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em;background:linear-gradient(100deg,#f7dc9a 0%,#f2c46d 30%,#ff9d86 55%,#f2c46d 75%,#fff1c9 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 7s ease-in-out infinite;padding:0 .06em;filter:drop-shadow(0 4px 24px rgba(242,196,109,.25))}
+@keyframes sheen{0%,100%{background-position:0% 0}50%{background-position:100% 0}}
+.lead{font-size:clamp(16px,1.6vw,18px);color:#9aa5ba}
+.menubtn{background:rgba(255,255,255,.05);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+
+/* счёт и прогресс */
+.score{margin-top:18px;align-items:center}
+.count{display:flex;align-items:center;gap:12px}
+.bar{display:inline-block;width:clamp(90px,18vw,180px);height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9fd3ff,#f2c46d,#ff8a7a);box-shadow:0 0 14px rgba(242,196,109,.6);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+
+/* дни-дверцы */
+.days{gap:10px;margin-top:38px;perspective:1000px}
+.day{position:relative;isolation:isolate;min-height:98px;border-radius:18px;padding:12px 4px 10px;gap:6px;overflow:hidden;
+  background:linear-gradient(170deg,rgba(255,255,255,.075),rgba(255,255,255,.012));border:1px solid rgba(230,238,247,.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 14px 30px -18px #000;
+  transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s,border-color .3s,background .3s}
+.day b{font:300 28px/1 Unbounded,sans-serif;letter-spacing:-.03em}
+.day small{font-size:10.5px;letter-spacing:.02em;opacity:.9}
+.day:not(.lock):hover{transform:translateY(-4px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 22px 36px -18px #000}
+.day.lock{opacity:1;cursor:default;background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 6px,transparent 6px 12px),linear-gradient(170deg,rgba(255,255,255,.035),rgba(255,255,255,0));color:rgba(141,151,171,.5)}
+.day.lock b{color:rgba(238,242,248,.22)}
+.day.h{background:radial-gradient(120% 90% at 50% 0%,#d08a66 0%,#8c3b2e 55%,#4a1a16 100%);border-color:rgba(255,210,190,.3);box-shadow:inset 0 1px 0 rgba(255,225,205,.4),0 16px 34px -16px rgba(140,59,46,.9)}
+.day.c{background:radial-gradient(120% 90% at 50% 0%,#ffffff 0%,#dce7f3 55%,#a9bcd3 100%);box-shadow:inset 0 1px 0 #fff,0 16px 34px -16px rgba(159,211,255,.55)}
+.day.x{background:radial-gradient(120% 90% at 50% 0%,rgba(159,211,255,.32),rgba(40,60,100,.35));border-color:rgba(159,211,255,.4)}
+.day.now{outline:none;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 0 34px -4px rgba(159,211,255,.55),0 18px 34px -16px #000}
+.day.now::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;z-index:2;pointer-events:none;
+  background:conic-gradient(from var(--a),#9fd3ff,#f2c46d,#ff8a7a,#c9a8ff,#9fd3ff);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ringspin 4s linear infinite}
+@keyframes ringspin{to{--a:360deg}}
+.day.ok::after{content:"★";position:absolute;top:6px;right:8px;font-size:15px;line-height:1;color:#ffe08a;text-shadow:0 0 6px #fff3c4,0 0 14px rgba(242,196,109,.95)}
+.day.c.ok::after{color:#c98a1d;text-shadow:none}
+.day.enter{animation:doorIn .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 55ms)}
+@keyframes doorIn{from{opacity:0;transform:translateY(16px) rotateX(-35deg)}to{opacity:1;transform:none}}
+.day.opening{animation:doorOpen 1s cubic-bezier(.2,.9,.25,1) both;transform-origin:0 50%}
+@keyframes doorOpen{0%{transform:rotateY(-95deg);filter:brightness(2)}60%{transform:rotateY(12deg)}100%{transform:none;filter:none}}
+
+/* выбор дня */
+.ask{font-size:clamp(26px,3.8vw,38px)}
+.pick{gap:16px}
+.big{min-height:clamp(200px,26vw,250px);border-radius:30px;padding:clamp(22px,3vw,30px);transform-style:preserve-3d;
+  transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+.big:hover{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-5px)}
+.big::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0;transition:opacity .35s;
+  background:radial-gradient(360px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.28),transparent 50%)}
+.big:hover::before{opacity:1}
+.big > *{position:relative;z-index:1}
+.big.h{background:radial-gradient(90% 70% at 85% 100%,rgba(255,170,90,.55),transparent 60%),linear-gradient(160deg,#c47a58 0%,#7d3126 55%,#3d1612 100%)}
+.big.h::after{background:none;transform:none;transition:none;inset:auto -10% -30% auto;width:70%;height:80%;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,190,110,.55),transparent);filter:blur(6px);animation:hearth 2.6s ease-in-out infinite alternate}
+@keyframes hearth{0%{opacity:.55;transform:scale(1)}40%{opacity:.85;transform:scale(1.06)}70%{opacity:.6}100%{opacity:.95;transform:scale(1.1)}}
+.big.c{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath fill='%23b8c8db' d='M0 120V78h22V54h18v24h14V36h26v42h12V62h20v16h16V24h10V12h8v12h10v54h14V50h24v28h12V40h30v38h10V66h18v12h16V30h22v48h14V58h20v20h12V46h26v74z'/%3E%3Cg fill='%23fff3c4'%3E%3Crect x='60' y='44' width='4' height='5'/%3E%3Crect x='70' y='58' width='4' height='5'/%3E%3Crect x='142' y='32' width='4' height='5'/%3E%3Crect x='150' y='48' width='4' height='5'/%3E%3Crect x='214' y='50' width='4' height='5'/%3E%3Crect x='224' y='62' width='4' height='5'/%3E%3Crect x='306' y='40' width='4' height='5'/%3E%3Crect x='316' y='56' width='4' height='5'/%3E%3Crect x='372' y='56' width='4' height='5'/%3E%3C/g%3E%3C/svg%3E") bottom/100% 46% no-repeat,radial-gradient(80% 60% at 20% 0%,#fff 0%,rgba(255,255,255,0) 70%),linear-gradient(165deg,#f4f8fd 0%,#cfdcea 70%,#b6c7da 100%)}
+.big.c::after{background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%)}
+.extra .btn{background:rgba(255,255,255,.045);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+
+/* карточка дня */
+.card{position:relative;overflow:hidden;border-radius:34px;background:linear-gradient(170deg,rgba(24,32,58,.74),rgba(8,12,24,.88));backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 50px 100px -40px #000}
+.card::before{content:"";position:absolute;left:8%;right:8%;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);pointer-events:none}
+.card::after{content:"";position:absolute;width:520px;height:520px;right:-180px;top:-260px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(159,211,255,.13),transparent)}
+.card.h{background:linear-gradient(170deg,rgba(84,36,26,.62),rgba(16,11,18,.9) 60%)}
+.card.h::after{background:radial-gradient(closest-side,rgba(255,150,90,.18),transparent)}
+.card.c{background:linear-gradient(170deg,rgba(64,86,124,.5),rgba(8,12,24,.9) 60%)}
+.card > *{position:relative;z-index:1}
+.card h2{font-size:clamp(30px,5vw,50px);background:linear-gradient(180deg,#fff 35%,#c4cfe2);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.06em}
+.card.h h2{background-image:linear-gradient(180deg,#fff4ec 30%,#e8b49c)}
+.cardhead .kick{letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+.ring svg circle:last-child{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 6px rgba(159,211,255,.7))}
+
+/* таймлайн расписания */
+details.it{position:relative;border-top:0}
+details.it::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:2px;background:linear-gradient(rgba(230,238,247,.12),rgba(230,238,247,.12));border-radius:2px}
+details.it.done::before{background:linear-gradient(var(--glow),rgba(159,211,255,.25));box-shadow:0 0 10px rgba(159,211,255,.5)}
+details.it summary{position:relative;padding:16px 0}
+.chk{position:relative;z-index:1;background:#0c1222;transition:background .25s,border-color .25s,color .25s,transform .25s,box-shadow .25s}
+.card.h .chk{background:#1d1114}
+.card .it.done .chk{background:var(--glow);border-color:var(--glow);color:var(--iceInk);box-shadow:0 0 0 5px rgba(159,211,255,.14),0 0 20px rgba(159,211,255,.55)}
+.card .chk.on{background:var(--rose);border-color:var(--rose);color:#2a0d12;box-shadow:0 0 0 5px rgba(255,138,122,.14),0 0 20px rgba(255,138,122,.55)}
+.chk.popnow{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.tm b{font-size:20px}
+.it .v .nm{font-size:18px}
+.ins{border-radius:20px;background:linear-gradient(170deg,rgba(255,255,255,.055),rgba(255,255,255,.02));animation:rise .35s cubic-bezier(.2,.8,.2,1)}
+.ins ol{counter-reset:s;list-style:none;padding-left:0}
+.ins li{counter-increment:s;position:relative;padding-left:34px;min-height:24px}
+.ins li::before{content:counter(s);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:500 12px Unbounded,sans-serif;color:var(--glow);background:rgba(159,211,255,.1);border:1px solid rgba(159,211,255,.25)}
+
+/* 18+ блоки */
+.xday{position:relative;overflow:hidden;background:radial-gradient(80% 120% at 100% 0%,rgba(255,90,110,.18),transparent 60%),linear-gradient(160deg,rgba(255,120,100,.08),rgba(122,21,48,.14));box-shadow:inset 0 1px 0 rgba(255,170,160,.18)}
+.lockbtn{position:relative;overflow:hidden;font-weight:500;letter-spacing:.02em;background:linear-gradient(160deg,rgba(255,120,100,.1),rgba(122,21,48,.12));transition:background .3s,transform .3s}
+.lockbtn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,180,170,.25) 50%,transparent 65%);transform:translateX(-100%);animation:shimmer 3.6s ease-in-out infinite}
+@keyframes shimmer{60%,100%{transform:translateX(100%)}}
+.lockbtn:hover{transform:translateY(-2px)}
+
+/* кнопки, док, окна */
+.btn{transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+.btn:active{transform:scale(.97)}
+.btn.solid{background:linear-gradient(180deg,#fff,#dfe8f3);box-shadow:inset 0 1px 0 #fff,0 10px 24px -12px rgba(159,211,255,.7)}
+.dock{background:rgba(8,11,22,.62);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 24px 60px -20px #000}
+.veil{background:radial-gradient(80% 60% at 50% 40%,rgba(20,26,50,.6),rgba(3,5,10,.86))}
+.gift{position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,220,200,.25),0 60px 120px -30px #000,0 0 80px -30px rgba(242,196,109,.35)}
+.gift::before{content:"";position:absolute;inset:-40% -40% auto auto;width:300px;height:300px;border-radius:50%;background:radial-gradient(closest-side,rgba(242,196,109,.18),transparent);pointer-events:none}
+.gift .bow{animation:bob 3.2s ease-in-out infinite;filter:drop-shadow(0 8px 18px rgba(176,106,76,.55))}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
+#giftOpen{background:linear-gradient(180deg,#ffe7b0,#f2c46d);color:#2a1a08;border-color:#f7d796;box-shadow:0 12px 30px -10px rgba(242,196,109,.8)}
+.toast{background:rgba(12,16,30,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 20px 50px -20px #000}
+
+@media(min-width:761px){.top{position:relative}.top .menubtn{position:absolute;right:0;top:0}}
+@media(max-width:760px){
+  .day{flex:0 0 74px;min-height:92px}
+  .day b{font-size:24px}
+  .garland{height:64px}
+  .eyebrow{font-size:10px;letter-spacing:.1em;padding:6px 12px 6px 9px;gap:7px}
+  .score{flex-direction:column;align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+  .aurora i,.bulb,.eyebrow .spark,h1 em,.day.now::before,.day.enter,.day.opening,.big.h::after,.lockbtn::after,.gift .bow{animation:none}
+}
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="grain" aria-hidden="true"></div>
 <canvas id="snow" aria-hidden="true"></canvas>
+<div class="garland" id="garland" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 <main class="wrap">
   <div class="top">
     <div>
-      <h1>Десять дней вдвоём</h1>
+      <div class="eyebrow"><span class="spark">✦</span>Новогодние выходные · только для двоих</div>
+      <h1>Десять дней <em>вдвоём</em></h1>
       <p class="lead">Каждое утро решаете одно: дома или в город. День уже расписан по шагам, и всё делается только вдвоём.</p>
     </div>
     <button class="btn menubtn" data-menu aria-label="Главное меню"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>Меню</button>
@@ -649,18 +799,22 @@ const canChoose = () => st.days.length < 10 && idxOf(today()) < 0;
 const canPlanNext = () => { const t = idxOf(today()); return t >= 0 && idxOf(tomorrow()) < 0 && st.days.length < 10 && xok(st.days[t]); };
 const nextLocked = () => { const t = idxOf(today()); return t >= 0 && idxOf(tomorrow()) < 0 && st.days.length < 10 && !xok(st.days[t]); };
 
+let firstTop = true, shownLen = st.days.length;
 function renderTop(){
   const ci = curIndex();
   $('days').innerHTML = Array.from({length:10}, (_,i) => {
     const d = st.days[i];
     const next = i === st.days.length;
     const off = !d && !(i === ci && canChoose()) && !(next && canPlanNext());
-    const cls = 'day' + (d ? (d.mode==='h'?' h':d.mode==='c'?' c':' x') : '') + (i===view?' now':'') + (off?' lock':'');
-    const lab = d ? (allDone(d) ? '✓ ' : '') + (d.date === tomorrow() ? 'завтра' : MODES[d.mode].n)
+    const cls = 'day' + (d ? (d.mode==='h'?' h':d.mode==='c'?' c':' x') : '') + (i===view?' now':'') + (off?' lock':'') + (d && allDone(d)?' ok':'') +
+      (firstTop ? ' enter' : '') + (d && i >= shownLen ? ' opening' : '');
+    const lab = d ? (d.date === tomorrow() ? 'завтра' : MODES[d.mode].n)
       : (i===ci && canChoose()) ? 'сегодня' : (next && canPlanNext()) ? 'завтра' : (next && nextLocked()) ? 'после 18+' : '—';
-    return '<button class="'+cls+'" data-i="'+i+'"'+(off?' disabled':'')+' aria-label="День '+(i+1)+'"><b>'+(i+1)+'</b><small>'+lab+'</small></button>';
+    return '<button class="'+cls+'" style="--i:'+i+'" data-i="'+i+'"'+(off?' disabled':'')+' aria-label="День '+(i+1)+'"><b>'+(i+1)+'</b><small>'+lab+'</small></button>';
   }).join('');
-  $('count').innerHTML = 'Прожито <b>'+st.days.filter(allDone).length+'</b> из 10';
+  firstTop = false; shownLen = st.days.length;
+  const lived = st.days.filter(allDone).length;
+  $('count').innerHTML = 'Прожито <b>'+lived+'</b> из 10<span class="bar" aria-hidden="true"><i style="width:'+(lived*10)+'%"></i></span>';
   const sum = who => st.fines.filter(f=>f.startsWith(who)).reduce((a,f)=>a+(f.endsWith('10')?BIG_FINE:FINE),0);
   const warn = who => st.fines.filter(f=>f===who+'10').length;
   $('fines').innerHTML = 'Штрафы: он <b>'+rub(sum('him'))+'</b> · она <b>'+rub(sum('her'))+'</b>' +
@@ -1066,26 +1220,152 @@ if (cloud){
 // снег
 const cv = $('snow'), cx = cv.getContext('2d');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let W, H, flakes = [];
+// мягкая снежинка-спрайт: рисуем один раз, потом только копируем
+const sprite = document.createElement('canvas'); sprite.width = sprite.height = 64;
+{ const g = sprite.getContext('2d'), rg = g.createRadialGradient(32,32,0,32,32,32);
+  rg.addColorStop(0,'rgba(255,255,255,1)'); rg.addColorStop(.35,'rgba(235,243,255,.7)'); rg.addColorStop(1,'rgba(235,243,255,0)');
+  g.fillStyle = rg; g.fillRect(0,0,64,64); }
+let W, H, flakes = [], stars = [], shoot = null, tSnow = 0;
 function size(){
-  const r = devicePixelRatio || 1;
+  const r = Math.min(devicePixelRatio || 1, 2);
   W = innerWidth; H = innerHeight;
   cv.width = W*r; cv.height = H*r; cx.setTransform(r,0,0,r,0,0);
-  const n = Math.round(Math.min(140, W*H/9000));
-  flakes = Array.from({length:n}, () => ({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.8+.4, s:Math.random()*.5+.2, w:Math.random()*6.28}));
+  const n = Math.round(Math.min(150, W*H/8000));
+  // три плана: дальний мелкий и медленный, средний, ближний крупный и размытый
+  flakes = Array.from({length:n}, (_, i) => {
+    const z = i % 10 === 0 ? 3 : i % 3 === 0 ? 2 : 1;
+    return {x:Math.random()*W, y:Math.random()*H, z, r:z===3 ? 5+Math.random()*5 : z===2 ? 2.2+Math.random()*1.6 : 1+Math.random()*1.2,
+            s:z*.28+Math.random()*.25, w:Math.random()*6.28, ws:.006+Math.random()*.012};
+  });
+  stars = Array.from({length:Math.round(W*H/26000)}, () => ({x:Math.random()*W, y:Math.random()*H*.6, r:Math.random()*1.1+.3, p:Math.random()*6.28, sp:.01+Math.random()*.03}));
 }
 function tick(){
+  tSnow++;
   cx.clearRect(0,0,W,H);
-  cx.fillStyle = '#e6eef7';
+  // мерцающие звёзды
+  cx.fillStyle = '#dfe9ff';
+  for (const s of stars){ s.p += s.sp; cx.globalAlpha = .15 + .35*(.5+.5*Math.sin(s.p)); cx.fillRect(s.x, s.y, s.r, s.r); }
+  // падающая звезда раз в ~10 с
+  if (!shoot && Math.random() < .0016) shoot = {x:Math.random()*W*.7+W*.2, y:Math.random()*H*.25, l:0};
+  if (shoot){
+    shoot.l += 1;
+    const k = shoot.l/45, x = shoot.x - shoot.l*9, y = shoot.y + shoot.l*3.6;
+    const gr = cx.createLinearGradient(x, y, x+90, y-36);
+    gr.addColorStop(0,'rgba(255,255,255,'+(1-k)+')'); gr.addColorStop(1,'rgba(255,255,255,0)');
+    cx.globalAlpha = 1; cx.strokeStyle = gr; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x+90, y-36); cx.stroke();
+    if (shoot.l > 45) shoot = null;
+  }
+  // снег с ветром и параллаксом от прокрутки
+  const wind = Math.sin(tSnow/400)*.35, sy = scrollY;
   for (const f of flakes){
-    f.y += f.s; f.w += .01; f.x += Math.sin(f.w)*.3;
-    if (f.y > H+4){ f.y = -4; f.x = Math.random()*W; }
-    cx.globalAlpha = .25 + f.r/3;
-    cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283); cx.fill();
+    f.y += f.s; f.w += f.ws; f.x += Math.sin(f.w)*.35*f.z + wind*f.z;
+    if (f.y > H+12){ f.y = -12; f.x = Math.random()*W; }
+    if (f.x > W+12) f.x = -12; else if (f.x < -12) f.x = W+12;
+    const y = ((f.y - sy*.08*f.z) % (H+24) + H+24) % (H+24) - 12;
+    cx.globalAlpha = f.z===3 ? .32 : f.z===2 ? .75 : .5;
+    const d = f.r*2.4; cx.drawImage(sprite, f.x-d/2, y-d/2, d, d);
   }
   requestAnimationFrame(tick);
 }
 if (!reduce){ size(); addEventListener('resize', size); tick(); }
+
+// гирлянда: провод провисает тремя дугами, лампочки висят на нём
+function garland(){
+  const el = $('garland'), w = el.clientWidth || innerWidth, h = el.clientHeight || 80;
+  const swags = w < 600 ? 2 : 3, per = w < 600 ? 7 : 9, sag = h*.62, top = 6;
+  const yAt = t => { const u = (t*swags) % 1; return top + sag*(1-(2*u-1)**2); };
+  let d = 'M0 '+top;
+  for (let x = 0; x <= w; x += 6) d += ' L'+x.toFixed(1)+' '+yAt(x/w).toFixed(1);
+  const cols = [['#ffd27a','rgba(255,200,100,.35)'],['#ff7a8a','rgba(255,110,130,.33)'],['#8fd0ff','rgba(130,200,255,.33)'],['#b9ffb0','rgba(170,255,160,.28)'],['#ffb36b','rgba(255,170,100,.33)']];
+  let html = '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><path d="'+d+'"/></svg>';
+  const n = swags*per;
+  for (let i = 0; i < n; i++){
+    const t = (i+.5)/n, [c,g] = cols[i % cols.length];
+    const slope = (yAt(t+.002)-yAt(t-.002))/(.004*w);
+    html += '<span class="bulb" style="left:'+(t*100).toFixed(2)+'%;top:'+yAt(t).toFixed(1)+'px;--c:'+c+';--g:'+g+';--r:'+(Math.atan(slope)*57).toFixed(0)+'deg;--d:'+(1.6+Math.random()*2.4).toFixed(2)+'s;--dl:-'+(Math.random()*3).toFixed(2)+'s"></span>';
+  }
+  el.innerHTML = html;
+}
+garland(); addEventListener('resize', garland);
+
+// салют, конфетти, искры и сердечки
+const fx = $('fx'), fc = fx.getContext('2d');
+let P = [], fxOn = false;
+function fxSize(){ const r = Math.min(devicePixelRatio || 1, 2); fx.width = innerWidth*r; fx.height = innerHeight*r; fc.setTransform(r,0,0,r,0,0); }
+fxSize(); addEventListener('resize', fxSize);
+const PAL = ['#f2c46d','#ffe2a0','#ff8a7a','#9fd3ff','#ffffff','#e8b49c','#ffb3c7'];
+function burst(x, y, n, kind, power, angle, cone){
+  if (reduce) return;
+  for (let i = 0; i < n; i++){
+    const a = angle !== undefined ? angle + (Math.random()-.5)*cone : Math.random()*6.283;
+    const sp = (power||6)*(.45+Math.random()*.75);
+    P.push({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, kind, life:1,
+      decay: kind==='spark' ? .02+Math.random()*.02 : kind==='heart' ? .011+Math.random()*.008 : .006+Math.random()*.006,
+      g: kind==='spark' ? .06 : kind==='heart' ? -.02 : .16, size: kind==='heart' ? 8+Math.random()*8 : kind==='spark' ? 1.5+Math.random()*2 : 5+Math.random()*5,
+      rot:Math.random()*6.28, vr:(Math.random()-.5)*.3, c: kind==='heart' ? (Math.random()<.5?'#ff7a8a':'#ffb3c7') : PAL[Math.random()*PAL.length|0]});
+  }
+  if (!fxOn){ fxOn = true; requestAnimationFrame(fxTick); }
+}
+function heartPath(s){ fc.beginPath(); fc.moveTo(0, s*.3); fc.bezierCurveTo(-s, -s*.4, -s*.45, -s*1.1, 0, -s*.45); fc.bezierCurveTo(s*.45, -s*1.1, s, -s*.4, 0, s*.3); fc.fill(); }
+function fxTick(){
+  fc.clearRect(0, 0, innerWidth, innerHeight);
+  P = P.filter(p => p.life > 0 && p.y < innerHeight+40);
+  for (const p of P){
+    p.vx *= .985; p.vy = p.vy*.985 + p.g; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= p.decay;
+    fc.save(); fc.globalAlpha = Math.max(0, Math.min(1, p.life*1.4)); fc.translate(p.x, p.y); fc.fillStyle = p.c;
+    if (p.kind === 'confetti'){ fc.rotate(p.rot); fc.scale(1, Math.cos(p.rot*2)); fc.fillRect(-p.size/2, -p.size/4, p.size, p.size/2); }
+    else if (p.kind === 'heart'){ fc.rotate(Math.sin(p.rot)*.3); heartPath(p.size); }
+    else { fc.shadowColor = p.c; fc.shadowBlur = 8; fc.beginPath(); fc.arc(0, 0, p.size, 0, 6.283); fc.fill(); }
+    fc.restore();
+  }
+  if (P.length) requestAnimationFrame(fxTick); else { fxOn = false; fc.clearRect(0, 0, innerWidth, innerHeight); }
+}
+const centerOf = el => { const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; };
+function celebrate(){
+  const w = innerWidth, h = innerHeight;
+  burst(0, h*.75, 70, 'confetti', 15, -1.0, .7);
+  burst(w, h*.75, 70, 'confetti', 15, -2.14, .7);
+  setTimeout(() => { burst(w*.3, h*.3, 40, 'spark', 7); burst(w*.7, h*.25, 40, 'spark', 7); }, 350);
+  setTimeout(() => burst(w*.5, h*.35, 50, 'spark', 8), 750);
+}
+
+// живые карточки выбора: свет за пальцем и лёгкий наклон
+document.addEventListener('pointermove', e => {
+  const b = e.target.closest && e.target.closest('.big'); if (!b || reduce) return;
+  const r = b.getBoundingClientRect(), px = (e.clientX - r.left)/r.width, py = (e.clientY - r.top)/r.height;
+  b.style.setProperty('--mx', (px*100)+'%'); b.style.setProperty('--my', (py*100)+'%');
+  if (e.pointerType === 'mouse'){ b.style.setProperty('--ry', ((px-.5)*8)+'deg'); b.style.setProperty('--rx', (-(py-.5)*8)+'deg'); }
+}, {passive:true});
+document.addEventListener('pointerout', e => { const b = e.target.closest && e.target.closest('.big'); if (b && !b.contains(e.relatedTarget)){ b.style.setProperty('--rx','0deg'); b.style.setProperty('--ry','0deg'); } });
+
+// реакции на действия: запоминаем состояние до клика, сравниваем после
+let before = null;
+document.addEventListener('click', e => {
+  const d = st.days[view];
+  before = {all: !!(d && allDone(d)), x: xok(d), xdd: !!(d && d.xd && d.xd.done), xs: !!(d && d.xdone), len: st.days.length};
+}, true);
+document.addEventListener('click', e => {
+  if (!before) return;
+  const d = st.days[view], t = e.target;
+  const ck = t.closest('[data-chk]');
+  if (ck && d){
+    const el = document.querySelector('.card [data-chk="'+ck.dataset.chk+'"]');
+    if (el && d.done[ck.dataset.chk]){ el.classList.add('popnow'); const [x,y] = centerOf(el); burst(x, y, 22, 'spark', 4.5); burst(x, y, 10, 'confetti', 6, -1.57, 1.6); }
+    if (allDone(d) && !before.all){ celebrate(); toast('День прожит вместе ✦'); }
+  }
+  if ((t.closest('[data-xdd]') && d && d.xd && d.xd.done && !before.xdd) || (t.closest('[data-xs]') && d && d.xdone && !before.xs)){
+    const el = document.querySelector(t.closest('[data-xdd]') ? '[data-xdd]' : '[data-xs]');
+    if (el){ const [x,y] = centerOf(el); burst(x, y, 26, 'heart', 5, -1.57, 2.2); }
+    if (xok(d) && !before.x && st.days.length < 10) setTimeout(() => toast('18+ выполнено — завтра открыто ♥'), 300);
+  }
+  if (t.closest('[data-mode]') && st.days.length > before.len){
+    const el = document.querySelector('.day.opening');
+    if (el){ const [x,y] = centerOf(el); setTimeout(() => burst(x, y, 30, 'spark', 5), 250); }
+  }
+  if (t.closest('#giftOpen')) celebrate();
+  if (t.closest('#roll') || t.closest('#die')) setTimeout(() => { const [x,y] = centerOf($('die')); burst(x, y, 30, 'heart', 6); }, 920);
+  before = null;
+});
 }
 </script>
 </body>
