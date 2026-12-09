@@ -214,6 +214,15 @@ details.it .ins{margin-left:0}
 .tabs{display:flex;gap:4px;padding:4px;margin:0 0 18px;border-radius:999px;background:rgba(0,0,0,.3);border:1px solid rgba(196,122,88,.3)}
 .tab{flex:1;min-height:42px;border:0;border-radius:999px;background:transparent;color:#d9c2b6;font:500 14px Manrope,sans-serif;cursor:pointer;transition:background .2s,color .2s}
 .tab[aria-selected=true]{background:#e8b49c;color:#2a1510}
+.menubtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 18px;font-size:14px}
+.menubtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mstat{display:flex;justify-content:center;gap:8px 18px;flex-wrap:wrap;margin:0 0 22px;color:#d9c2b6;font-size:14px}
+.mstat b{color:#fff;font-weight:600}
+.mlist{display:grid;gap:10px}
+.mlist .btn{width:100%;justify-content:center;min-height:50px}
+.btn.danger{border-color:rgba(255,122,122,.55);color:#ffb3b3;background:rgba(255,90,90,.08)}
+.btn.danger.solid{background:linear-gradient(160deg,#ff6a5a,#9c1530);color:#fff;border-color:rgba(255,160,150,.6)}
+.mnote{font-size:13px;color:var(--mute);margin:14px 0 0}
 .toast{position:fixed;z-index:6;left:50%;top:18px;transform:translateX(-50%);padding:12px 20px;border-radius:999px;background:rgba(10,14,26,.92);border:1px solid var(--line);font-size:15px;box-shadow:0 20px 50px -20px #000;animation:rise .4s cubic-bezier(.2,.8,.2,1)}
 .linkbtn{display:block;margin:16px auto 0;background:none;border:0;color:var(--mute);font:14px Manrope,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -230,6 +239,7 @@ details.it .ins{margin-left:0}
       <h1>Десять дней вдвоём</h1>
       <p class="lead">Каждое утро решаете одно: дома или в город. День уже расписан по шагам, и всё делается только вдвоём.</p>
     </div>
+    <button class="btn menubtn" data-menu aria-label="Главное меню"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>Меню</button>
   </div>
   <nav class="days" id="days" aria-label="Дни"></nav>
   <div class="score"><span class="count" id="count"></span><span class="fines" id="fines"></span></div>
@@ -288,6 +298,10 @@ details.it .ins{margin-left:0}
     <button class="linkbtn" type="button" id="aSwap"></button>
     <button class="linkbtn" type="button" id="authSkip">Без аккаунта — только на этом телефоне</button>
   </form>
+</div>
+
+<div class="veil" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="gift menubox" id="menuBox"></div>
 </div>
 
 <div class="veil" id="skipBox" role="dialog" aria-modal="true" aria-labelledby="skipTitle">
@@ -701,7 +715,7 @@ function renderPanel(fx){
       '<div class="secret">'+(d.open
         ? '<div class="xk">18+ на вечер</div><div class="xline'+(fx==='s'?' fresh':'')+'"><button class="chk'+(d.xdone?' on':'')+'" data-xs aria-pressed="'+!!d.xdone+'" aria-label="18+ на вечер выполнено">'+CHECK+'</button><span class="v">'+esc(p.s)+'</span><button class="re" data-re="s" aria-label="Заменить 18+" title="Заменить">'+RE+'</button></div><div class="xrow"><button class="btn rose" data-dice>Кинуть кость поз</button></div>'
         : '<button class="lockbtn" id="openSecret">18+ · только для вас двоих</button>')+'</div>'+
-      '<div class="acts"><button class="btn solid" id="whole">Другой план целиком</button>'+
+      '<div class="acts"><button class="btn" data-menu>← Главное меню</button><button class="btn solid" id="whole">Другой план целиком</button>'+
         ((isToday||preview) && isLast ? '<button class="btn" id="change">Передумали: выбрать заново</button>' : '')+'</div>'+
       '<div class="rule bottom"><p>Всё делаете <b>только вместе</b>. Кто ленится или не помогает — штраф <b>'+rub(FINE)+'</b>.</p>'+
         '<div class="chips"><button class="btn gold small" data-fine="him">Штраф ему</button><button class="btn gold small" data-fine="her">Штраф ей</button>'+
@@ -1001,6 +1015,45 @@ document.addEventListener('click', e => {
   if (e.target.closest('#authSkip')){ try { localStorage.setItem(LOCAL_KEY, '1'); } catch(_) {} $('auth').classList.remove('show'); renderAcct(); return; }
   if (e.target.closest('#logout')){ clearTimeout(pushT); auth = null; saveAuth(); setSync(''); showAuth(); return; }
 });
+// ── главное меню и сброс прогресса ──
+function renderMenu(stage){
+  const lived = st.days.filter(allDone).length, ci = curIndex();
+  if (stage === 'reset'){
+    $('menuBox').innerHTML =
+      '<div class="kick">Сброс</div><h2 id="menuTitle">Начать заново?</h2>'+
+      '<p class="authp">Удалятся все дни, отметки, 18+ задания и штрафы'+(cloud && auth ? ' — на обоих телефонах' : '')+'. Вернуть будет нельзя.</p>'+
+      '<div class="mlist"><button class="btn danger solid" id="resetYes">Да, сбросить весь прогресс</button><button class="btn" data-menu>Отмена</button></div>';
+    return;
+  }
+  const skipOk = !preview && idxOf(today()) >= 0 && st.days.length < 10;
+  $('menuBox').innerHTML =
+    '<div class="kick">Главное меню</div><h2 id="menuTitle">Десять дней вдвоём</h2>'+
+    '<div class="mstat"><span>Прожито <b>'+lived+'</b> из 10</span><span>Сейчас: <b>день '+Math.min(ci+1,10)+'</b></span>'+
+      (cloud ? '<span>'+(auth ? 'Аккаунт: <b>'+esc(auth.login)+'</b>' : 'Без аккаунта')+'</span>' : '')+'</div>'+
+    '<div class="mlist">'+
+      '<button class="btn solid" id="menuGo">Продолжить: день '+Math.min(ci+1,10)+'</button>'+
+      (skipOk ? '<button class="btn" id="skip2">Следующий день →</button>' : '')+
+      (cloud ? (auth ? '<button class="btn" id="menuOut">Выйти из аккаунта</button>' : '<button class="btn" id="menuIn">Войти в аккаунт</button>') : '')+
+      '<button class="btn danger" id="resetAsk">Сбросить весь прогресс</button>'+
+    '</div>';
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-menu]')){ renderMenu(); $('menu').classList.add('show'); return; }
+  if (!$('menu').classList.contains('show')) return;
+  if (e.target === $('menu') || e.target.closest('#menuGo')){ $('menu').classList.remove('show'); view = curIndex(); openSet.clear(); render(); scrollTo({top:0, behavior:'smooth'}); return; }
+  if (e.target.closest('#skip2')){ $('menu').classList.remove('show'); $('skipBox').classList.add('show'); return; }
+  if (e.target.closest('#menuIn')){ $('menu').classList.remove('show'); showAuth(); return; }
+  if (e.target.closest('#menuOut')){ $('menu').classList.remove('show'); clearTimeout(pushT); auth = null; saveAuth(); setSync(''); showAuth('in'); return; }
+  if (e.target.closest('#resetAsk')){ renderMenu('reset'); return; }
+  if (e.target.closest('#resetYes')){
+    st = {days:[], offset:0, fines:[], shift:0, seen:false};
+    save(); view = 0; openSet.clear(); render();
+    $('menu').classList.remove('show'); $('intro').classList.add('show');
+    toast('Прогресс сброшен'); return;
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('menu').classList.remove('show'); });
+
 renderAcct();
 if (cloud){
   if (auth) pull(); else if (st.seen) maybeAuth();
